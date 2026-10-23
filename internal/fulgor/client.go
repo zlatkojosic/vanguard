@@ -252,6 +252,7 @@ func skipTLSVerify(baseURL string) bool {
 
 // ensureUTF8 re-decodes a body that is not valid UTF-8 as Windows-1250, the
 // legacy charset of merchant names and addresses, so diacritics survive JSON decoding.
+// Netproto handles this for the socket transport; REST bodies need it here.
 func ensureUTF8(raw []byte) []byte {
 	if utf8.Valid(raw) {
 		return raw

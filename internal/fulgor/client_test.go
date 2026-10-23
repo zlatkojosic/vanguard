@@ -77,23 +77,6 @@ func TestDecodeVoucherFields(t *testing.T) {
 	}
 }
 
-func TestEnsureUTF8DecodesWindows1250(t *testing.T) {
-	// "čćžšđČĆŽĐŠ" in cp1250, as the backend sends merchant data.
-	raw := []byte{'{', '"', 'm', 'e', 'r', 'c', 'h', 'a', 'n', 't', 'N', 'a', 'm', 'e', '"', ':', '"',
-		0xE8, 0xE6, 0x9E, 0x9A, 0xF0, 0xC8, 0xC6, 0x8E, 0xD0, 0x8A, '"', '}'}
-	m, err := DecodeBody(ensureUTF8(raw))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if m["mn"] != "čćžšđČĆŽĐŠ" {
-		t.Fatalf("mn %q", m["mn"])
-	}
-	utf := []byte(`{"merchantName":"čćž"}`)
-	if got := ensureUTF8(utf); string(got) != string(utf) {
-		t.Fatalf("valid utf8 changed: %q", got)
-	}
-}
-
 func TestDecodeStockAndLampica(t *testing.T) {
 	stock := []byte(`{"err":30,"merchantName":"STUB","products":[{"productName":"P1","quantity":4}]}`)
 	m, err := DecodeBody(stock)
@@ -212,5 +195,21 @@ func TestSkipTLSVerifyLoopbackHTTPS(t *testing.T) {
 	}
 	if skipTLSVerify("http://127.0.0.1:9494") || skipTLSVerify("https://pos.example:9494") {
 		t.Fatal("did not expect skip for http or remote https")
+	}
+}
+func TestEnsureUTF8DecodesWindows1250(t *testing.T) {
+	// "čćžšđČĆŽĐŠ" in cp1250, as the backend sends merchant data.
+	raw := []byte{'{', '"', 'm', 'e', 'r', 'c', 'h', 'a', 'n', 't', 'N', 'a', 'm', 'e', '"', ':', '"',
+		0xE8, 0xE6, 0x9E, 0x9A, 0xF0, 0xC8, 0xC6, 0x8E, 0xD0, 0x8A, '"', '}'}
+	m, err := DecodeBody(ensureUTF8(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m["mn"] != "čćžšđČĆŽĐŠ" {
+		t.Fatalf("mn %q", m["mn"])
+	}
+	utf := []byte(`{"merchantName":"čćž"}`)
+	if got := ensureUTF8(utf); string(got) != string(utf) {
+		t.Fatalf("valid utf8 changed: %q", got)
 	}
 }
