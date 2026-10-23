@@ -45,7 +45,7 @@ func TestChromeAndOperatorScreens(t *testing.T) {
 	s.stack = []screen{{ID: "xbon.voucher.recharge", Title: "XBon"}}
 	s.mu.Unlock()
 	ui = s.State()
-	if ui.Kind != "menu" || len(ui.Items) != 2 || ui.Items[0].Title != "10 EUR" {
+	if ui.Kind != "menu" || len(ui.Items) != 3 || ui.Items[0].Title != "10 EUR" {
 		t.Fatalf("overlay tiles %+v", ui)
 	}
 

@@ -42,11 +42,11 @@ func (m *Memory) get(key string) (any, bool) {
 	return v, ok
 }
 
-func (m *Memory) PutBool(key string, value bool)          { m.put(key, value) }
-func (m *Memory) PutFloat(key string, value float64)      { m.put(key, value) }
-func (m *Memory) PutString(key string, value string)      { m.put(key, value) }
-func (m *Memory) PutInt(key string, value int)            { m.put(key, value) }
-func (m *Memory) Save() error                             { return nil }
+func (m *Memory) PutBool(key string, value bool)     { m.put(key, value) }
+func (m *Memory) PutFloat(key string, value float64) { m.put(key, value) }
+func (m *Memory) PutString(key string, value string) { m.put(key, value) }
+func (m *Memory) PutInt(key string, value int)       { m.put(key, value) }
+func (m *Memory) Save() error                        { return nil }
 
 func (m *Memory) GetBool(key string, def bool) bool {
 	v, ok := m.get(key)
@@ -149,10 +149,10 @@ func (p *Pref) PutFloat(key string, value float64) { p.mem.PutFloat(key, value) 
 func (p *Pref) GetFloat(key string, def float64) float64 {
 	return p.mem.GetFloat(key, def)
 }
-func (p *Pref) PutString(key string, value string)     { p.mem.PutString(key, value) }
+func (p *Pref) PutString(key string, value string)      { p.mem.PutString(key, value) }
 func (p *Pref) GetString(key string, def string) string { return p.mem.GetString(key, def) }
-func (p *Pref) GetInt(key string, def int) int         { return p.mem.GetInt(key, def) }
-func (p *Pref) PutInt(key string, value int)           { p.mem.PutInt(key, value) }
+func (p *Pref) GetInt(key string, def int) int          { return p.mem.GetInt(key, def) }
+func (p *Pref) PutInt(key string, value int)            { p.mem.PutInt(key, value) }
 
 func (p *Pref) Save() error {
 	p.mem.mu.RLock()

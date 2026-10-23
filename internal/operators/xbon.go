@@ -6,8 +6,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-
-	"nts/vanguard/internal/print"
 )
 
 type xbonTx struct {
@@ -102,7 +100,7 @@ func xbonStorno(rt Runtime, tid string) {
 	rt.RunNet(h, func(m map[string]string) {
 		if m["err"] == "50" {
 			rt.Toast(rt.T("toast.storno_ok"))
-			rt.Print(m, print.Receipt("XBon", "charge"), "xBon", true)
+			rt.Print(m, f.ChargeT(), "xBon", true)
 			var rest []xbonTx
 			for _, o := range loadXBon() {
 				if o.ID != tid {

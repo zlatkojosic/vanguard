@@ -136,6 +136,11 @@ footer {
   border-radius: 6px;
   font-size: 14px;
 }
+.form .date-field { position: relative; display: flex; gap: 6px; }
+.form .date-field .cal-native { position: absolute; right: 0; bottom: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+.form .cal-open { padding: 0 12px; border: 1px solid #ccc; border-radius: 6px; background: #fff; font-size: 16px; cursor: pointer; }
+.form .time-field { display: flex; align-items: center; gap: 6px; }
+.form .time-field select { flex: 1; }
 .form .check {
   display: flex;
   align-items: center;

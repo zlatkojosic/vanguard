@@ -38,6 +38,11 @@ func (s *Session) ScreenID() string {
 	defer s.mu.Unlock()
 	return s.cur().ID
 }
+func (s *Session) Overlay() operators.Overlay {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.opCfg
+}
 func (s *Session) AllowBuy() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()

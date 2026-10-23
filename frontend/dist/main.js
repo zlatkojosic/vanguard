@@ -15,17 +15,45 @@ function collectForm() {
   document.querySelectorAll("[data-field]").forEach((el) => {
     const name = el.getAttribute("data-field");
     if (el.type === "checkbox") out[name] = el.checked ? "true" : "false";
-    else if (el.type === "date") out[name] = dateToProto(el.value);
-    else if (el.type === "time") out[name] = (el.value || "").replace(":", "");
+    else if (el.dataset.kind === "date") out[name] = dateToProto(el.value);
+    else if (el.dataset.kind === "time") out[name] = timeToProto(el);
     else out[name] = el.value || "";
   });
   return out;
 }
 
-// yyyy-MM-dd (HTML date input) -> ddMMyy (protocol)
+// dd.MM.yyyy (visible date field) -> ddMMyy (protocol)
 function dateToProto(v) {
-  const m = /^\d{2}(\d{2})-(\d{2})-(\d{2})$/.exec(v || "");
-  return m ? m[3] + m[2] + m[1] : "";
+  const m = /^(\d{2})\.(\d{2})\.\d{2}(\d{2})$/.exec(v || "");
+  return m ? m[1] + m[2] + m[3] : "";
+}
+
+// yyyy-MM-dd (server value / native picker) -> dd.MM.yyyy
+function isoToDisplay(v) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || "");
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : "";
+}
+
+// dd.MM.yyyy -> yyyy-MM-dd
+function displayToIso(v) {
+  const m = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(v || "");
+  return m ? `${m[3]}-${m[2]}-${m[1]}` : "";
+}
+
+// Two 24-hour selects (HH, mm) -> HHmm (protocol)
+function timeToProto(el) {
+  const [h, m] = el.querySelectorAll("select");
+  return h.value + m.value;
+}
+
+function pad2(n) {
+  return String(n).padStart(2, "0");
+}
+
+function timeSelect(max, selected, label) {
+  let opts = "";
+  for (let i = 0; i <= max; i++) opts += `<option ${pad2(i) === selected ? "selected" : ""}>${pad2(i)}</option>`;
+  return `<select aria-label="${label}">${opts}</select>`;
 }
 
 // Keep numeric fields clean on every input event (typing, paste, on-screen keyboard).
@@ -62,8 +90,12 @@ function fieldsHTML(fields, keyboard) {
       const opts = (f.options || []).map((o) => `<option ${o === f.value ? "selected" : ""}>${esc(o)}</option>`).join("");
       return `<label>${esc(f.label)}</label><select data-field="${esc(f.name)}">${opts}</select>`;
     }
-    if (f.type === "date" || f.type === "time") {
-      return `<label>${esc(f.label)}</label><input type="${f.type}" data-field="${esc(f.name)}" value="${esc(f.value || "")}" ${f.type === "time" ? 'step="60"' : ""} />`;
+    if (f.type === "date") {
+      return `<label>${esc(f.label)}</label><div class="date-field"><input type="text" data-field="${esc(f.name)}" data-kind="date" value="${esc(isoToDisplay(f.value))}" placeholder="dd.mm.yyyy" maxlength="10" inputmode="numeric" /><button type="button" class="cal-open" aria-label="calendar">&#128197;</button><input type="date" class="cal-native" tabindex="-1" value="${esc(f.value || "")}" /></div>`;
+    }
+    if (f.type === "time") {
+      const [h = "00", m = "00"] = (f.value || "").split(":");
+      return `<label>${esc(f.label)}</label><div class="time-field" data-field="${esc(f.name)}" data-kind="time">${timeSelect(23, h, "HH")}<span>:</span>${timeSelect(59, m, "mm")}</div>`;
     }
     const t = f.type === "password" ? "password" : "text";
     const num = f.numeric ? ` data-numeric="${esc(f.numeric)}" inputmode="${f.numeric === "int" ? "numeric" : "decimal"}"` : "";
@@ -195,9 +227,33 @@ document.getElementById("main").addEventListener("click", (e) => {
   }
   const kb = e.target.closest(".kb-open");
   if (kb) openKb(kb.getAttribute("data-for"));
+  const cal = e.target.closest(".cal-open");
+  if (cal) {
+    const native = cal.parentElement.querySelector(".cal-native");
+    if (native.showPicker) native.showPicker();
+    else native.focus();
+  }
 });
 
+document.addEventListener("change", (e) => {
+  if (e.target && e.target.matches && e.target.matches(".cal-native") && e.target.value) {
+    e.target.parentElement.querySelector('[data-kind="date"]').value = isoToDisplay(e.target.value);
+  }
+});
+
+// Mask the visible date field as dd.MM.yyyy while typing.
+function maskDate(el) {
+  const d = el.value.replace(/\D/g, "").slice(0, 8);
+  let v = d.slice(0, 2);
+  if (d.length > 2) v += "." + d.slice(2, 4);
+  if (d.length > 4) v += "." + d.slice(4);
+  el.value = v;
+  const native = el.parentElement.querySelector(".cal-native");
+  if (native) native.value = displayToIso(v);
+}
+
 document.addEventListener("input", (e) => {
+  if (e.target && e.target.matches && e.target.matches('[data-kind="date"]')) maskDate(e.target);
   if (e.target && e.target.matches && e.target.matches("[data-numeric]")) sanitizeNumeric(e.target);
 });
 

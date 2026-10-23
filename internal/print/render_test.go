@@ -25,3 +25,10 @@ func search(s, sub string) bool {
 	}
 	return false
 }
+
+func TestDrawLineWrapsByCharactersNotBytes(t *testing.T) {
+	tmpl := NewBuilder().Line().Text("čćžšđ čćžšđ čćžšđ").Template()
+	if got, want := Render(tmpl, Params{}, 17), "čćžšđ čćžšđ čćžšđ \n"; got != want {
+		t.Fatalf("got %q want %q", got, want)
+	}
+}

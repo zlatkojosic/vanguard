@@ -38,9 +38,13 @@ type Flow struct {
 	PhoneMax      int
 	StornoMax     int
 	IntAmount     bool
+	CustomMax     int
 }
 
 func (f Flow) Full() *print.Template {
+	if set, ok := print.SetFor(f.Service); ok {
+		return set.Recharge
+	}
 	kind := "topup"
 	if f.Amounts != nil {
 		kind = "voucher"
@@ -48,9 +52,24 @@ func (f Flow) Full() *print.Template {
 	return print.Receipt(f.Receipt, kind)
 }
 
-func (f Flow) Short() *print.Template { return f.Full() }
-func (f Flow) LastT() *print.Template { return print.Receipt(f.Receipt, "last") }
+func (f Flow) Short() *print.Template {
+	if set, ok := print.SetFor(f.Service); ok {
+		return set.Short
+	}
+	return f.Full()
+}
+
+func (f Flow) LastT() *print.Template {
+	if set, ok := print.SetFor(f.Service); ok {
+		return set.Last
+	}
+	return print.Receipt(f.Receipt, "last")
+}
+
 func (f Flow) ChargeT() *print.Template {
+	if set, ok := print.SetFor(f.Service); ok {
+		return set.Charge
+	}
 	return print.Receipt(f.Receipt, "charge")
 }
 
@@ -89,7 +108,7 @@ func Catalog() []Operator {
 			Voucher: &Flow{Title: "Happy Voucher", Service: "rYv", Command: "rYv", Check: "crYv", Last: "Yvs", Report: "rdvs", Amounts: []int{2, 5, 10, 20, 50}, OperatorName: "HAPPY Voucher", Receipt: "Happy voucher:"},
 		},
 		{ID: "xbon", Title: "XBon", Activity: "xbon.voucher", Tags: []string{"xBon"}, Kind: KindVoucher,
-			Voucher: &Flow{Title: "XBon Voucher", Service: "xBon", Command: "sNv", Check: "crNv", Last: "lNv", Report: "rdNv", Charge: "cXb", Amounts: []int{5, 10, 20, 50, 100}, OperatorName: "XBon", HasCharge: true, Receipt: "XBon voucher:"},
+			Voucher: &Flow{Title: "XBon Voucher", Service: "xBon", Command: "sNv", Check: "crNv", Last: "lNv", Report: "rdNv", Charge: "cXb", Amounts: []int{5, 10, 20, 50, 100}, CustomMax: 200, OperatorName: "XBon", HasCharge: true, Receipt: "XBon voucher:"},
 		},
 		{ID: "xbon1", Title: "XBon", Activity: "xbon.sms", Tags: []string{"xBon1"}, Kind: KindXBonSMS,
 			Voucher: &Flow{Title: "XBon SMS", Service: "xBon", Command: "sNv", Check: "crNv", Last: "lNv", Report: "rdNv", Charge: "cXb", Amounts: []int{5, 10, 20, 50, 100}, OperatorName: "XBon", HasCharge: true, Receipt: "XBon voucher:"},
@@ -136,13 +155,13 @@ func FlowByRoute(id string) (*Flow, string, bool) {
 		if id == o.ID+".topup" || id == o.ID+".topup.recharge" || id == o.ID+".topup.charge" {
 			return o.Topup, o.ID, true
 		}
-		if id == o.ID+".voucher" || id == o.ID+".voucher.recharge" || id == o.ID+".voucher.charge" {
+		if id == o.ID+".voucher" || id == o.ID+".voucher.recharge" || id == o.ID+".voucher.charge" || id == o.ID+".voucher.custom" {
 			return o.Voucher, o.ID, true
 		}
 		if o.Kind == KindTopup && (id == o.Activity || id == o.Activity+".recharge" || id == o.Activity+".charge") {
 			return o.Topup, o.ID, true
 		}
-		if o.Kind == KindVoucher && (id == o.Activity || id == o.Activity+".recharge" || id == o.Activity+".charge") {
+		if o.Kind == KindVoucher && (id == o.Activity || id == o.Activity+".recharge" || id == o.Activity+".charge" || id == o.Activity+".custom") {
 			return o.Voucher, o.ID, true
 		}
 		if o.Kind == KindXBonSMS && strings.HasPrefix(id, "xbon.sms") {

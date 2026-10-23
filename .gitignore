@@ -19,3 +19,6 @@ frontend/wailsjs
 *.exe
 .tmpBin
 out/
+
+# Local runtime config (copy from app.properties.example)
+app.properties

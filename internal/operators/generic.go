@@ -28,6 +28,8 @@ func (genericOp) Submit(id string, form map[string]string, rt Runtime) {
 		runCharge(id, form["stid"], rt)
 	case strings.HasSuffix(id, ".recharge"):
 		runTopup(id, form, rt)
+	case strings.HasSuffix(id, ".custom"):
+		runCustomAmount(id, form["amt"], rt)
 	}
 }
 
@@ -66,6 +68,9 @@ func flowScreen(id string, t Text) Screen {
 	}
 	isRecharge := strings.HasSuffix(id, ".recharge") || strings.HasSuffix(id, ".vrecharge")
 	isCharge := strings.HasSuffix(id, ".charge")
+	if strings.HasSuffix(id, ".custom") && f.CustomMax > 0 {
+		return formScreen(Field{Name: "amt", Label: t("ui.amount"), Type: "text", Numeric: "int"})
+	}
 	if !isRecharge && !isCharge {
 		return flowMenu(id, opID, f, t)
 	}
@@ -79,6 +84,9 @@ func flowScreen(id string, t Text) Screen {
 		s := Screen{Kind: "menu"}
 		for _, a := range f.Amounts {
 			s.Items = append(s.Items, buyItem(strconv.Itoa(a), strconv.Itoa(a)+" "+DefaultCurrency))
+		}
+		if f.CustomMax > 0 {
+			s.Items = append(s.Items, navItem(strings.TrimSuffix(id, ".recharge")+".custom", t("ui.enter_amount")))
 		}
 		return s
 	}
@@ -121,11 +129,6 @@ func flowMenu(id, opID string, f *Flow, t Text) Screen {
 	if kind == "topup" && f.HasCharge {
 		s.Items = append(s.Items, navItem(id+".charge", t("ui.storno")))
 	}
-	s.Items = append(s.Items,
-		lastItem(opID+":"+kind, t("ui.copy")),
-		reportItem("report.sum", "rsA", "sum", t("ui.summary")),
-		reportItem("report.detail", f.Report, "detail", t("ui.detail")),
-	)
 	if kind == "voucher" && f.HasCharge {
 		chargeID := id + ".charge"
 		if strings.HasPrefix(id, "xbon.sms") {
@@ -133,6 +136,11 @@ func flowMenu(id, opID string, f *Flow, t Text) Screen {
 		}
 		s.Items = append(s.Items, navItem(chargeID, t("ui.storno")))
 	}
+	s.Items = append(s.Items,
+		lastItem(opID+":"+kind, t("ui.copy")),
+		reportItem("report.sum", "rsA", "sum", t("ui.summary")),
+		reportItem("report.detail", f.Report, "detail", t("ui.detail")),
+	)
 	return s
 }
 
@@ -172,6 +180,34 @@ func runTopup(id string, v map[string]string, rt Runtime) {
 			rt.Home()
 		})
 	})
+}
+
+// validCustomAmount reports whether s is a whole number between min and max.
+func validCustomAmount(s string, min, max int) bool {
+	if !validDigits(s, 0) {
+		return false
+	}
+	n, err := strconv.Atoi(s)
+	return err == nil && n >= min && n <= max
+}
+
+func runCustomAmount(id, amt string, rt Runtime) {
+	f, _, ok := FlowByRoute(id)
+	if !ok || f == nil || f.CustomMax <= 0 {
+		return
+	}
+	amt = strings.TrimSpace(amt)
+	if !validDigits(amt, 0) {
+		rt.Toast(rt.T("toast.invalid_amount"))
+		return
+	}
+	ov := rt.Overlay()
+	lo, hi := ov.CustomRange(f.Service, 1, f.CustomMax)
+	if !validCustomAmount(amt, lo, hi) {
+		rt.Toast(rt.T("toast.amount_range", lo, hi, ov.CurrencyOr(DefaultCurrency)))
+		return
+	}
+	runAmountBuy(id, amt, rt, nil)
 }
 
 func runAmountBuy(screenID, amt string, rt Runtime, onOK func(map[string]string)) {

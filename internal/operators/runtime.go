@@ -26,6 +26,7 @@ type Runtime interface {
 	AllowBuy() bool
 	SetAllowBuy(v bool)
 	ScreenID() string
+	Overlay() Overlay
 }
 
 type Handler interface {

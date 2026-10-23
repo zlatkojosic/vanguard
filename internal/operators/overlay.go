@@ -11,6 +11,24 @@ const DefaultCurrency = "KM"
 type Overlay struct {
 	Currency string
 	Amounts  map[string][]int
+	Limits   map[string]Limit
+}
+
+// Limit is the allowed direct-entry amount range for one service. Zero fields keep catalog defaults.
+type Limit struct {
+	Min, Max int
+}
+
+// CustomRange returns the direct-entry range for service, falling back per field to the given defaults.
+func (o Overlay) CustomRange(service string, defMin, defMax int) (int, int) {
+	l := o.Limits[service]
+	if l.Min > 0 {
+		defMin = l.Min
+	}
+	if l.Max > 0 {
+		defMax = l.Max
+	}
+	return defMin, defMax
 }
 
 func (o Overlay) CurrencyOr(def string) string {
@@ -44,6 +62,11 @@ func ApplyOverlay(id string, sc Screen, ov Overlay) Screen {
 	out := Screen{Kind: "menu"}
 	for _, a := range amounts {
 		out.Items = append(out.Items, buyItem(strconv.Itoa(a), strconv.Itoa(a)+" "+cur))
+	}
+	for _, it := range sc.Items {
+		if act := Decode(it.ID); act.Kind != ActBuy {
+			out.Items = append(out.Items, it)
+		}
 	}
 	return out
 }

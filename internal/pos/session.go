@@ -21,7 +21,7 @@ import (
 	"nts/vanguard/internal/upgrade"
 )
 
-const Version = "1.0"
+const Version = "16.3.1"
 
 type screen struct {
 	ID    string
@@ -37,28 +37,28 @@ type Session struct {
 	Quit    func()
 	LockDir string
 
-	mu         sync.Mutex
-	stack      []screen
-	tab        string
-	theme      string
-	message    string
-	toast      string
-	busy       bool
-	confirm    string
-	confirmYes func()
-	form       map[string]string
-	allowBuy   bool
-	reportRows [][]string
-	reportLast map[string]string
-	reportSum  string
-	reportAmt  string
-	apps       []operators.Meta
-	services   string
-	opCfg      operators.Overlay
-	cards      *card.Mux
-	stopActive chan struct{}
-	restClient *fulgor.Client
-	upgrading  bool
+	mu             sync.Mutex
+	stack          []screen
+	tab            string
+	theme          string
+	message        string
+	toast          string
+	busy           bool
+	confirm        string
+	confirmYes     func()
+	form           map[string]string
+	allowBuy       bool
+	reportRows     [][]string
+	reportLast     map[string]string
+	reportSum      string
+	reportAmt      string
+	apps           []operators.Meta
+	services       string
+	opCfg          operators.Overlay
+	cards          *card.Mux
+	stopActive     chan struct{}
+	restClient     *fulgor.Client
+	upgrading      bool
 	upgradeOffered bool
 	// installUpgrade, if set, replaces FTP download (tests).
 	installUpgrade func(st store.Store, ver, lockDir string) error

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // DecodeBody turns a Fulgor JSON body into the flat k=v map receipts still use.
@@ -64,6 +65,15 @@ func flatten(in map[string]any, out map[string]string) {
 				out[key] = s
 			}
 		}
+	}
+	if out["vsn"] == "" && out["vsN"] != "" {
+		out["vsn"] = out["vsN"]
+	}
+	if out["edt"] == "" && out["exp"] != "" {
+		out["edt"] = formatExpiry(out["exp"])
+	}
+	if out["rp"] == "" && out["rechargePeriod"] != "" {
+		out["rp"] = out["rechargePeriod"]
 	}
 	if out["servisi"] == "" && out["services"] != "" {
 		out["servisi"] = out["services"]
@@ -239,4 +249,14 @@ func asInt(v any) (int, bool) {
 
 func bytesTrim(b []byte) []byte {
 	return []byte(strings.TrimSpace(string(b)))
+}
+
+// formatExpiry renders yyyyMMdd or ISO dates as the dd.MM.yyyy. the receipts expect.
+func formatExpiry(s string) string {
+	for _, layout := range []string{"20060102", "2006-01-02", "2006-01-02T15:04:05", "2006-01-02 15:04:05"} {
+		if t, err := time.Parse(layout, s); err == nil {
+			return t.Format("02.01.2006.")
+		}
+	}
+	return s
 }

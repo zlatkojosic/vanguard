@@ -35,6 +35,10 @@ func TestDecodeLogin(t *testing.T) {
 	if ov.Currency != "KM" || len(ov.Amounts["xBon"]) != 2 || ov.Amounts["xBon"][0] != 5 {
 		t.Fatalf("overlay %#v", ov)
 	}
+	lim := ParseOperatorConfig([]byte(`{"operatorConfig":{"currency":"EUR","operators":{"xBon":{"min":2,"max":100}}}}`))
+	if lo, hi := lim.CustomRange("xBon", 1, 200); lo != 2 || hi != 100 {
+		t.Fatalf("limits %d-%d", lo, hi)
+	}
 }
 
 func TestDecodeRegister(t *testing.T) {
@@ -67,6 +71,26 @@ func TestDecodeVoucherFields(t *testing.T) {
 	}
 	if m["vsN"] != "SN1" || m["exp"] != "20270101" || m["pm1"] != "p1" {
 		t.Fatalf("map %#v", m)
+	}
+	if m["vsn"] != "SN1" || m["edt"] != "01.01.2027." {
+		t.Fatalf("receipt keys %#v", m)
+	}
+}
+
+func TestEnsureUTF8DecodesWindows1250(t *testing.T) {
+	// "čćžšđČĆŽĐŠ" in cp1250, as the backend sends merchant data.
+	raw := []byte{'{', '"', 'm', 'e', 'r', 'c', 'h', 'a', 'n', 't', 'N', 'a', 'm', 'e', '"', ':', '"',
+		0xE8, 0xE6, 0x9E, 0x9A, 0xF0, 0xC8, 0xC6, 0x8E, 0xD0, 0x8A, '"', '}'}
+	m, err := DecodeBody(ensureUTF8(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m["mn"] != "čćžšđČĆŽĐŠ" {
+		t.Fatalf("mn %q", m["mn"])
+	}
+	utf := []byte(`{"merchantName":"čćž"}`)
+	if got := ensureUTF8(utf); string(got) != string(utf) {
+		t.Fatalf("valid utf8 changed: %q", got)
 	}
 }
 

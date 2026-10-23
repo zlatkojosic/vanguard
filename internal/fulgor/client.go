@@ -16,6 +16,9 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
+
+	"golang.org/x/text/encoding/charmap"
 
 	"nts/vanguard/internal/operators"
 )
@@ -150,6 +153,7 @@ func (c *Client) roundTrip(method, path string, body map[string]any, withSession
 		log.Printf("fulgor ← %s %s read error after %s: %v", method, path, time.Since(start).Truncate(time.Millisecond), err)
 		return nil, nil, err
 	}
+	raw = ensureUTF8(raw)
 	m, err := DecodeBody(raw)
 	if err != nil {
 		log.Printf("fulgor ← %s %s status=%d dur=%s raw=%s decode=%v", method, path, resp.StatusCode, time.Since(start).Truncate(time.Millisecond), clip(string(raw), 500), err)
@@ -244,4 +248,17 @@ func skipTLSVerify(baseURL string) bool {
 	default:
 		return false
 	}
+}
+
+// ensureUTF8 re-decodes a body that is not valid UTF-8 as Windows-1250, the
+// legacy charset of merchant names and addresses, so diacritics survive JSON decoding.
+func ensureUTF8(raw []byte) []byte {
+	if utf8.Valid(raw) {
+		return raw
+	}
+	out, err := charmap.Windows1250.NewDecoder().Bytes(raw)
+	if err != nil {
+		return raw
+	}
+	return out
 }

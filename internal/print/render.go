@@ -156,14 +156,18 @@ func (v *visitor) addPreviousLine() {
 func (v *visitor) drawLine(s string) {
 	if utf8.RuneCountInString(s) > v.rowLen && v.rowLen > 0 {
 		tokens := strings.Split(s, " ")
+		// Java's String.split drops trailing empty tokens; keep the same output.
+		for len(tokens) > 0 && tokens[len(tokens)-1] == "" {
+			tokens = tokens[:len(tokens)-1]
+		}
 		tokenSize := 0
 		for _, token := range tokens {
-			if tokenSize+len(token) > v.rowLen {
+			if tokenSize+utf8.RuneCountInString(token) > v.rowLen {
 				v.node.WriteByte('\n')
 				tokenSize = 0
 			}
 			v.node.WriteString(token + " ")
-			tokenSize += len(token) + 1
+			tokenSize += utf8.RuneCountInString(token) + 1
 		}
 		v.node.WriteByte('\n')
 		return
