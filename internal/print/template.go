@@ -1,5 +1,7 @@
 package print
 
+import "strings"
+
 const (
 	AlignLeft   = 0
 	AlignCenter = 1
@@ -148,6 +150,22 @@ func (b *Builder) Param(key string) *Builder {
 	b.ensureLine()
 	b.currentLine.Cells = append(b.currentLine.Cells, Parameter{Key: key})
 	return b
+}
+
+// DefaultCurrency is printed when the job carries no "cur" param.
+const DefaultCurrency = "KM"
+
+// ParamCurrency is the Params key holding the currency code for receipts.
+const ParamCurrency = "cur"
+
+// Currency appends the receipt currency (param "cur", default KM).
+func (b *Builder) Currency() *Builder {
+	return b.Custom(func(p Params) string {
+		if c := strings.TrimSpace(p[ParamCurrency]); c != "" {
+			return c
+		}
+		return DefaultCurrency
+	})
 }
 
 func (b *Builder) DropSpaceParam(key string) *Builder {

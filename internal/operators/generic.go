@@ -78,7 +78,7 @@ func flowScreen(id string, t Text) Screen {
 		return formScreen(Field{Name: "stid", Label: t("ui.txid"), Type: "text", MaxLen: f.StornoMax, Numeric: numericIf(f.StornoMax > 0, "int")})
 	}
 	if opID == "binbin" || strings.HasPrefix(id, "binbin") {
-		return binbinProducts()
+		return binbinProducts(t)
 	}
 	if f.Amounts != nil {
 		s := Screen{Kind: "menu"}
@@ -204,7 +204,7 @@ func runCustomAmount(id, amt string, rt Runtime) {
 	ov := rt.Overlay()
 	lo, hi := ov.CustomRange(f.Service, 1, f.CustomMax)
 	if !validCustomAmount(amt, lo, hi) {
-		rt.Toast(rt.T("toast.amount_range", lo, hi, ov.CurrencyOr(DefaultCurrency)))
+		rt.Toast(rt.T("toast.amount_range", lo, hi))
 		return
 	}
 	runAmountBuy(id, amt, rt, nil)

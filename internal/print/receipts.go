@@ -38,19 +38,19 @@ func Receipt(brand, kind string, extra ...*Template) *Template {
 	switch kind {
 	case "charge":
 		b.Line().Text(brand + " storniranje dopune")
-		b.Line().Param("amt").Text(" KM")
+		b.Line().Param("amt").Space(1).Currency()
 		b.Add(storn).Add(tid)
 	case "last":
 		b.Line().Text("Kopija posljednje dopune")
-		b.Line().Param("amt").Text(" KM")
+		b.Line().Param("amt").Space(1).Currency()
 		b.Add(tid)
 		b.Add(phone)
 	case "voucher":
-		b.Line().Param("amt").Text(" KM")
+		b.Line().Param("amt").Space(1).Currency()
 		b.Add(tid)
 		b.Add(voucher)
 	default:
-		b.Line().Param("amt").Text(" KM")
+		b.Line().Param("amt").Space(1).Currency()
 		b.Add(tid)
 		b.Add(phone)
 	}
@@ -72,7 +72,7 @@ func SumReport() *Template {
 		Line().Param("fromTime").Text("-").Param("toTime").
 		Line().Param("mn").Text(",").Param("pa").
 		Report(3).ReportColumn().ReportColumn().ReportColumn().
-		LineAlign(AlignLeft).Text("Ukupan iznos:").Space(1).Param("sum3").Space(1).Text("KM").
+		LineAlign(AlignLeft).Text("Ukupan iznos:").Space(1).Param("sum3").Space(1).Currency().
 		LineAlign(AlignLeft).Text("Štampano: ").Param("rf").
 		Line().
 		Template()
@@ -88,7 +88,7 @@ func DetailReport(title string) *Template {
 		Line().Param("mn").Text(",").Param("pa").
 		Report(3).ReportColumn().ReportColumn().ReportColumn().
 		LineAlign(AlignLeft).Text("Broj transakcija:").Space(1).Param("sum1").
-		LineAlign(AlignLeft).Text("Ukupan iznos:").Space(1).Param("sum2").Space(1).Text("KM").
+		LineAlign(AlignLeft).Text("Ukupan iznos:").Space(1).Param("sum2").Space(1).Currency().
 		LineAlign(AlignLeft).Text("Štampano: ").Param("rf").
 		Line().
 		Template()
@@ -109,7 +109,7 @@ func WeekReport() *Template {
 		Line().Text("Izvještaj za period").
 		Line().Param("f").Param("t").
 		Report(2).ReportColumn().ReportColumn().
-		LineAlign(AlignLeft).Text("Ukupan iznos:").Space(1).Param("sum2").Space(1).Text("KM").
+		LineAlign(AlignLeft).Text("Ukupan iznos:").Space(1).Param("sum2").Space(1).Currency().
 		LineAlign(AlignLeft).Text("Štampano: ").Param("rf").
 		Line().
 		Template()

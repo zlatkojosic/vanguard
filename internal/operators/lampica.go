@@ -173,7 +173,7 @@ func lampReceipt(title string) *print.Template {
 		Line().Param("dts").
 		Line().Param("mn").Text(",").Param("pa").
 		Line().Text("Kartica: ").Param("cn").
-		Line().Param("amt").Text(" KM").
+		Line().Param("amt").Space(1).Currency().
 		Line().Text("ID transakcije").Line().Param("tid").
 		Line().Template()
 }

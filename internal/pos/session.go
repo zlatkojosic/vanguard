@@ -21,7 +21,7 @@ import (
 	"nts/vanguard/internal/upgrade"
 )
 
-const Version = "16.3.2"
+const Version = "16.3.3"
 
 type screen struct {
 	ID    string
@@ -514,7 +514,14 @@ func (s *Session) doPrint(params map[string]string, tmpl *print.Template, servic
 	if showMsg {
 		s.showToast(s.T("toast.printing"))
 	}
-	job := &print.Job{Settings: s.printSettings(), Template: tmpl, Params: print.FromMap(params)}
+	p := make(map[string]string, len(params)+1)
+	for k, v := range params {
+		p[k] = v
+	}
+	s.mu.Lock()
+	p[print.ParamCurrency] = s.opCfg.CurrencyOr(operators.DefaultCurrency)
+	s.mu.Unlock()
+	job := &print.Job{Settings: s.printSettings(), Template: tmpl, Params: print.FromMap(p)}
 	go func() {
 		if err := job.Execute(); err != nil {
 			if errors.Is(err, print.ErrNoPrinter) {
@@ -667,6 +674,9 @@ func (s *Session) applySession(m map[string]string) {
 	s.Mem.PutString("printable", m["printable"])
 	s.mu.Lock()
 	s.opCfg = ov
+	if s.Tr != nil {
+		s.Tr.SetCurrency(ov.Currency)
+	}
 	s.services = m["servisi"]
 	filtered := filterMetas(s.apps, s.services)
 	if len(filtered) == 1 && s.cur().ID == "home" {

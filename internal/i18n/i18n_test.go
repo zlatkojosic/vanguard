@@ -42,3 +42,23 @@ func TestNormalize(t *testing.T) {
 		t.Fatalf("normalize")
 	}
 }
+
+func TestCurrencyPlaceholder(t *testing.T) {
+	tr := New()
+	tr.SetLang("sr")
+	cases := []struct{ cur, want string }{
+		{"", "Iznos mora biti od 1 do 200 KM"},
+		{"EUR", "Iznos mora biti od 1 do 200 EUR"},
+		{" BAM ", "Iznos mora biti od 1 do 200 BAM"},
+	}
+	for _, c := range cases {
+		tr.SetCurrency(c.cur)
+		if got := tr.T("toast.amount_range", 1, 200); got != c.want {
+			t.Errorf("cur %q: got %q want %q", c.cur, got, c.want)
+		}
+	}
+	tr.SetCurrency("EUR")
+	if got := tr.T("422"); got != "Iznos je manji od 1 EUR" {
+		t.Errorf("422: %q", got)
+	}
+}

@@ -1,6 +1,9 @@
 package print
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 var xbonParams = Params{
 	"dts": "23.10.2026./10:02:13",
@@ -80,5 +83,23 @@ func TestTringXMLKeepsDiacritics(t *testing.T) {
 	body, _, enc := fiscalPayload("tring", "čćžšđ ČĆŽŠĐ", Settings{}, 7)
 	if enc != "UTF-8" || !contains(body, "čćžšđ ČĆŽŠĐ") {
 		t.Fatalf("enc=%s body=%s", enc, body)
+	}
+}
+
+func TestReceiptCurrencyParam(t *testing.T) {
+	set, _ := SetFor("xBon")
+	p := Params{}
+	for k, v := range xbonParams {
+		p[k] = v
+	}
+	p["cur"] = "EUR"
+	got := Render(set.Recharge, p, 32)
+	for _, s := range []string{"xBon 5.00 EUR", "Cijena  5.00EUR"} {
+		if !strings.Contains(got, s) {
+			t.Errorf("missing %q in %q", s, got)
+		}
+	}
+	if strings.Contains(got, "KM") {
+		t.Errorf("unexpected KM in %q", got)
 	}
 }

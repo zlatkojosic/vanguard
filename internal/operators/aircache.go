@@ -79,7 +79,7 @@ func acTmpl() *print.Template {
 		Line().Param("mn").Text(",").Param("pa").
 		Line().Text("Kod: ").Param("code").
 		Line().Text("Barkod: ").Param("bc").
-		Line().Param("amt").Text(" KM").
+		Line().Param("amt").Space(1).Currency().
 		Line().Text("ID transakcije").Line().Param("tid").
 		Line().Template()
 }

@@ -22,6 +22,9 @@ var langEN []byte
 
 const DefaultLang = "sr"
 
+// DefaultCurrency is used for the {cur} placeholder until Fulgor supplies one.
+const DefaultCurrency = "KM"
+
 type Lang struct {
 	ID, Label string
 }
@@ -50,6 +53,7 @@ func Normalize(code string) string {
 type Translator struct {
 	mu    sync.RWMutex
 	lang  string
+	cur   string
 	packs map[string]map[string]string
 }
 
@@ -77,6 +81,18 @@ func (t *Translator) SetLang(code string) {
 	t.mu.Unlock()
 }
 
+// SetCurrency sets the text substituted for the {cur} placeholder in messages.
+// Empty restores DefaultCurrency.
+func (t *Translator) SetCurrency(c string) {
+	c = strings.TrimSpace(c)
+	if c == "" {
+		c = DefaultCurrency
+	}
+	t.mu.Lock()
+	t.cur = c
+	t.mu.Unlock()
+}
+
 func (t *Translator) Translate(key string) string {
 	return t.T(key)
 }
@@ -87,16 +103,20 @@ func (t *Translator) T(key string, args ...any) string {
 	}
 	t.mu.RLock()
 	lang := t.lang
+	cur := t.cur
 	packs := t.packs
 	t.mu.RUnlock()
 	msg, ok := lookup(packs, lang, key)
 	if !ok {
 		msg = key
 	}
-	if len(args) == 0 {
-		return msg
+	if len(args) > 0 {
+		msg = fmt.Sprintf(msg, args...)
 	}
-	return fmt.Sprintf(msg, args...)
+	if cur == "" {
+		cur = DefaultCurrency
+	}
+	return strings.ReplaceAll(msg, "{cur}", cur)
 }
 
 func lookup(packs map[string]map[string]string, lang, key string) (string, bool) {

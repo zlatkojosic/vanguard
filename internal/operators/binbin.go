@@ -31,11 +31,11 @@ func (binbinOp) Tap(id string, act Action, rt Runtime) bool {
 	}
 }
 
-func binbinProducts() Screen {
+func binbinProducts(t Text) Screen {
 	s := Screen{Kind: "menu", Columns: 2, Items: []Item{
-		codeItem("100019", "BinBin 10,00 KM\n10 KM"),
-		codeItem("100042", "Bin Pass -\n dnevni (150 min)\n16.50 KM"),
-		codeItem("100044", "Bin Pass -\n mjesečni (400 min)\n75 KM"),
+		codeItem("100019", t("binbin.p100019")),
+		codeItem("100042", t("binbin.p100042")),
+		codeItem("100044", t("binbin.p100044")),
 	}}
 	return s
 }

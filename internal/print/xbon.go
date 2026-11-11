@@ -31,7 +31,7 @@ func xbonSet() *Set {
 		return d, a, t, s
 	}
 	header := NewBuilder().Line().Text("xBon").Template()
-	price := NewBuilder().Line().Text("xBon ").Param("amt").Space(1).Text("KM").Template()
+	price := NewBuilder().Line().Text("xBon ").Param("amt").Space(1).Currency().Template()
 	code := NewBuilder().
 		Line().Text("Kod:").
 		Line().Custom(func(p Params) string { return Format4433(p["vc"]) }).
@@ -39,7 +39,7 @@ func xbonSet() *Set {
 	serial := NewBuilder().Line().Text("Serijski broj: ").Param("vsn").Template()
 	validUntil := NewBuilder().Line().Text("Neaktivirani kod vrijedi do:").Line().Param("edt").Template()
 	info := NewBuilder().Line().Text("Informacije na:www.sistemx.ba").Template()
-	price2 := NewBuilder().Line().Text("Cijena ").Space(1).Param("amt").Text("KM").Template()
+	price2 := NewBuilder().Line().Text("Cijena ").Space(1).Param("amt").Currency().Template()
 	chargeText := NewBuilder().Line().Text("xBon storniranje vaucera").Template()
 	copyText := NewBuilder().Line().Text("Kopija posljednjeg bona").Template()
 
