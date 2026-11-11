@@ -111,7 +111,7 @@ func Catalog() []Operator {
 			Voucher: &Flow{Title: "XBon Voucher", Service: "xBon", Command: "sNv", Check: "crNv", Last: "lNv", Report: "rdNv", Charge: "cXb", Amounts: []int{5, 10, 20, 50, 100}, CustomMax: 200, OperatorName: "XBon", HasCharge: true, Receipt: "XBon voucher:"},
 		},
 		{ID: "xbon1", Title: "XBon", Activity: "xbon.sms", Tags: []string{"xBon1"}, Kind: KindXBonSMS,
-			Voucher: &Flow{Title: "XBon SMS", Service: "xBon", Command: "sNv", Check: "crNv", Last: "lNv", Report: "rdNv", Charge: "cXb", Amounts: []int{5, 10, 20, 50, 100}, OperatorName: "XBon", HasCharge: true, Receipt: "XBon voucher:"},
+			Voucher: &Flow{Title: "XBon SMS", Service: "xBon", Command: "sNv", Check: "crNv", Last: "lNv", Report: "rdNv", Charge: "cXb", Amounts: []int{5, 10, 20, 50, 100}, CustomMax: 200, OperatorName: "XBon", HasCharge: true, Receipt: "XBon voucher:"},
 		},
 		{ID: "abon", Title: "ABon", Activity: "abon.voucher", Tags: []string{"aBon"}, Kind: KindVoucher,
 			Voucher: &Flow{Title: "ABon Voucher", Service: "aBon", Command: "startRechargeABon", Check: "startCheckABon", Last: "lastABon", Report: "detailReportABon", Amounts: []int{5, 10, 25, 50, 100, 200}, OperatorName: "ABon", Receipt: "ABon voucher:"},
@@ -233,6 +233,12 @@ func Title(id string, t Text) string {
 			}
 			if id == op.ID+".voucher.charge" {
 				return op.Voucher.Title + " " + t("ui.storno")
+			}
+			if id == op.ID+".voucher.custom" || id == op.Activity+".custom" {
+				return op.Voucher.Title + " " + t("ui.enter_amount")
+			}
+			if id == op.Activity+".recharge" {
+				return op.Voucher.Title + " " + t("ui.recharge")
 			}
 		}
 	}

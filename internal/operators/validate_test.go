@@ -6,10 +6,12 @@ type toastRT struct {
 	Runtime
 	toasts []string
 	asked  bool
+	ov     Overlay
 }
 
 func (r *toastRT) Toast(m string)              { r.toasts = append(r.toasts, m) }
 func (r *toastRT) T(k string, _ ...any) string { return k }
+func (r *toastRT) Overlay() Overlay            { return r.ov }
 func (r *toastRT) Ask(_ string, _ func())      { r.asked = true }
 
 func TestValidDigits(t *testing.T) {

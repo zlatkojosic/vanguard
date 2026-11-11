@@ -186,3 +186,35 @@ func TestXBonFlowUsesDedicatedTemplates(t *testing.T) {
 		t.Fatal("customer and merchant slips must differ")
 	}
 }
+
+func TestCustomAmountScreenTitle(t *testing.T) {
+	if got := Title("xbon.voucher.custom", Keys); got != "XBon Voucher ui.enter_amount" {
+		t.Fatalf("title %q", got)
+	}
+}
+
+func TestXBonSMSCustomAmount(t *testing.T) {
+	sc := ApplyOverlay("xbon.sms.recharge", View("xbon.sms.recharge", Keys), Overlay{})
+	last := sc.Items[len(sc.Items)-1]
+	if last.ID != "go:xbon.sms.custom" {
+		t.Fatalf("last item %+v", last)
+	}
+	if v := View("xbon.sms.custom", Keys); v.Kind != "form" || len(v.Fields) != 1 || v.Fields[0].Name != "amt" {
+		t.Fatalf("custom view %+v", v)
+	}
+	if got := Title("xbon.sms.recharge", Keys); got != "XBon SMS ui.recharge" {
+		t.Fatalf("recharge title %q", got)
+	}
+	if got := Title("xbon.sms.custom", Keys); got != "XBon SMS ui.enter_amount" {
+		t.Fatalf("custom title %q", got)
+	}
+}
+
+func TestXBonSMSCustomAmountRange(t *testing.T) {
+	rt := &toastRT{ov: Overlay{Limits: map[string]Limit{"xBon": {Min: 2, Max: 50}}}}
+	Lookup("xbon.sms.custom").Submit("xbon.sms.custom", map[string]string{"amt": "51"}, rt)
+	Lookup("xbon.sms.custom").Submit("xbon.sms.custom", map[string]string{"amt": "abc"}, rt)
+	if len(rt.toasts) != 2 || rt.toasts[0] != "toast.amount_range" || rt.toasts[1] != "toast.invalid_amount" {
+		t.Fatalf("toasts %v", rt.toasts)
+	}
+}

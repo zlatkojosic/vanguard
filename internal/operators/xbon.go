@@ -29,8 +29,11 @@ func (xbonSMSOp) View(id string, t Text) Screen {
 }
 
 func (xbonSMSOp) Submit(id string, form map[string]string, rt Runtime) {
-	if strings.HasSuffix(id, ".recharge") {
+	switch {
+	case strings.HasSuffix(id, ".recharge"):
 		runTopup(id, form, rt)
+	case strings.HasSuffix(id, ".custom"):
+		runCustomAmount(id, form["amt"], rt)
 	}
 }
 
