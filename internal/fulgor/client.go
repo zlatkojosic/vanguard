@@ -25,6 +25,9 @@ import (
 
 const DefaultTimeout = 60 * time.Second
 
+// logBodyLimit caps request/response bodies in vanguard.log; login replies carry the operator config.
+const logBodyLimit = 8000
+
 type Config struct {
 	BaseURL string
 	Timeout time.Duration
@@ -156,7 +159,7 @@ func (c *Client) roundTrip(method, path string, body map[string]any, withSession
 	raw = ensureUTF8(raw)
 	m, err := DecodeBody(raw)
 	if err != nil {
-		log.Printf("fulgor ← %s %s status=%d dur=%s raw=%s decode=%v", method, path, resp.StatusCode, time.Since(start).Truncate(time.Millisecond), clip(string(raw), 500), err)
+		log.Printf("fulgor ← %s %s status=%d dur=%s raw=%s decode=%v", method, path, resp.StatusCode, time.Since(start).Truncate(time.Millisecond), clip(string(raw), logBodyLimit), err)
 		if resp.StatusCode >= 400 {
 			return raw, map[string]string{"err": strconv.Itoa(resp.StatusCode)}, nil
 		}
@@ -172,7 +175,7 @@ func (c *Client) roundTrip(method, path string, body map[string]any, withSession
 			m["err"] = "94"
 		}
 	}
-	log.Printf("fulgor ← %s %s status=%d dur=%s err=%s body=%s", method, path, resp.StatusCode, time.Since(start).Truncate(time.Millisecond), m["err"], clip(string(raw), 500))
+	log.Printf("fulgor ← %s %s status=%d dur=%s err=%s body=%s", method, path, resp.StatusCode, time.Since(start).Truncate(time.Millisecond), m["err"], clip(string(raw), logBodyLimit))
 	return raw, m, nil
 }
 
@@ -191,7 +194,7 @@ func compactJSON(v map[string]any) string {
 	if err != nil {
 		return fmt.Sprintf("%v", v)
 	}
-	return clip(string(b), 500)
+	return clip(string(b), logBodyLimit)
 }
 
 func clip(s string, n int) string {
