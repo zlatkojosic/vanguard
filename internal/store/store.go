@@ -17,6 +17,7 @@ type Store interface {
 	GetString(key string, def string) string
 	GetInt(key string, def int) int
 	PutInt(key string, value int)
+	Has(key string) bool
 	Save() error
 }
 
@@ -47,6 +48,11 @@ func (m *Memory) PutFloat(key string, value float64) { m.put(key, value) }
 func (m *Memory) PutString(key string, value string) { m.put(key, value) }
 func (m *Memory) PutInt(key string, value int)       { m.put(key, value) }
 func (m *Memory) Save() error                        { return nil }
+
+func (m *Memory) Has(key string) bool {
+	_, ok := m.get(key)
+	return ok
+}
 
 func (m *Memory) GetBool(key string, def bool) bool {
 	v, ok := m.get(key)
@@ -153,6 +159,8 @@ func (p *Pref) PutString(key string, value string)      { p.mem.PutString(key, v
 func (p *Pref) GetString(key string, def string) string { return p.mem.GetString(key, def) }
 func (p *Pref) GetInt(key string, def int) int          { return p.mem.GetInt(key, def) }
 func (p *Pref) PutInt(key string, value int)            { p.mem.PutInt(key, value) }
+
+func (p *Pref) Has(key string) bool { return p.mem.Has(key) }
 
 func (p *Pref) Save() error {
 	p.mem.mu.RLock()

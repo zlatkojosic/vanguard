@@ -328,7 +328,10 @@ func valueOr(v, def string) string {
 	return v
 }
 
+// LoadProperties seeds preferences from app.properties. It only fills keys that are not saved
+// yet: values chosen in Settings (printer, fiscal, server, ...) must survive a restart.
 func LoadProperties(st store.Store) {
+	seed := store.Store(&seedOnly{st})
 	b, err := os.ReadFile("app.properties")
 	if err != nil {
 		return
@@ -345,29 +348,48 @@ func LoadProperties(st store.Store) {
 		k, v = strings.TrimSpace(k), strings.TrimSpace(v)
 		switch k {
 		case "server":
-			st.PutString("serverIp", v)
+			seed.PutString("serverIp", v)
 		case "port":
 			n, _ := strconv.Atoi(v)
-			st.PutInt("serverPort", n)
+			seed.PutInt("serverPort", n)
 		case "useFiscal":
-			st.PutString("useFiscal", v)
+			seed.PutString("useFiscal", v)
 		case "useSerial":
-			st.PutString("useSerialPort", v)
+			seed.PutString("useSerialPort", v)
 		case "printerName":
-			st.PutString("printerName", v)
+			seed.PutString("printerName", v)
 		case "prefix":
-			st.PutString("prefix", v)
+			seed.PutString("prefix", v)
 		case "pageWidth":
 			n, _ := strconv.Atoi(v)
-			st.PutInt("pageWidth", n)
+			seed.PutInt("pageWidth", n)
 		case "pageScale":
 			f, _ := strconv.ParseFloat(v, 64)
-			st.PutFloat("pageScale", f)
+			seed.PutFloat("pageScale", f)
 		case "transport":
-			st.PutString("transport", v)
+			seed.PutString("transport", v)
 		case "scheme":
-			st.PutString("scheme", v)
+			seed.PutString("scheme", v)
 		}
 	}
 	_ = st.Save()
+}
+
+// seedOnly forwards Put* to the store only when the key has no saved value.
+type seedOnly struct{ store.Store }
+
+func (o *seedOnly) PutString(k, v string) {
+	if !o.Has(k) {
+		o.Store.PutString(k, v)
+	}
+}
+func (o *seedOnly) PutInt(k string, v int) {
+	if !o.Has(k) {
+		o.Store.PutInt(k, v)
+	}
+}
+func (o *seedOnly) PutFloat(k string, v float64) {
+	if !o.Has(k) {
+		o.Store.PutFloat(k, v)
+	}
 }

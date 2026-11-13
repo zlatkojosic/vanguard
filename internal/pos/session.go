@@ -21,7 +21,7 @@ import (
 	"nts/vanguard/internal/upgrade"
 )
 
-const Version = "16.3.4"
+const Version = "16.3.5"
 
 type screen struct {
 	ID    string
@@ -526,6 +526,11 @@ func (s *Session) doPrint(params map[string]string, tmpl *print.Template, servic
 		if err := job.Execute(); err != nil {
 			if errors.Is(err, print.ErrNoPrinter) {
 				s.showToast(s.T("toast.printer_missing"))
+				return
+			}
+			var pe *print.PrintError
+			if errors.As(err, &pe) {
+				s.showToast(s.T("toast.printer_failed", pe.Printer))
 				return
 			}
 			s.showToast(err.Error())

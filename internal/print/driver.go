@@ -80,17 +80,39 @@ func writeOS(j *Job) error {
 		return err
 	}
 	tmp.Close()
+	var cmd *exec.Cmd
 	switch runtime.GOOS {
 	case "darwin":
-		return exec.Command("lpr", "-P", j.Settings.PrinterName, tmp.Name()).Run()
+		cmd = exec.Command("lpr", "-P", j.Settings.PrinterName, tmp.Name())
 	case "linux":
-		return exec.Command("lp", "-d", j.Settings.PrinterName, tmp.Name()).Run()
+		cmd = exec.Command("lp", "-d", j.Settings.PrinterName, tmp.Name())
 	case "windows":
-		return exec.Command("notepad", "/pt", tmp.Name(), j.Settings.PrinterName).Run()
+		cmd = exec.Command("notepad", "/pt", tmp.Name(), j.Settings.PrinterName)
 	default:
 		return fmt.Errorf("unsupported OS print: %s", runtime.GOOS)
 	}
+	if out, err := cmd.CombinedOutput(); err != nil {
+		return &PrintError{Printer: j.Settings.PrinterName, Err: err, Output: strings.TrimSpace(string(out))}
+	}
+	return nil
 }
+
+// PrintError is returned when the OS print command fails (bad printer name, offline, no driver).
+// It keeps the command output so the UI can say more than "exit status 1".
+type PrintError struct {
+	Printer string
+	Err     error
+	Output  string
+}
+
+func (e *PrintError) Error() string {
+	if e.Output != "" {
+		return fmt.Sprintf("printer %q: %s (%v)", e.Printer, e.Output, e.Err)
+	}
+	return fmt.Sprintf("printer %q: %v", e.Printer, e.Err)
+}
+
+func (e *PrintError) Unwrap() error { return e.Err }
 
 func writeSerial(j *Job) error {
 	portName := j.Settings.ComPort
