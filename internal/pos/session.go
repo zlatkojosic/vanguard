@@ -21,7 +21,7 @@ import (
 	"nts/vanguard/internal/upgrade"
 )
 
-const Version = "16.3.7"
+const Version = "16.3.8"
 
 type screen struct {
 	ID    string
@@ -38,6 +38,7 @@ type Session struct {
 	LockDir string
 
 	mu             sync.Mutex
+	emitMu         sync.Mutex // serializes refresh; always taken before mu
 	stack          []screen
 	tab            string
 	theme          string
@@ -52,6 +53,8 @@ type Session struct {
 	reportLast     map[string]string
 	reportSum      string
 	reportAmt      string
+	reportGen      int // bumped by resetReport; late replies for an earlier visit are dropped
+	printers       []string
 	apps           []operators.Meta
 	services       string
 	opCfg          operators.Overlay
@@ -286,7 +289,12 @@ func (s *Session) State() UI {
 	return s.buildUI()
 }
 
+// refresh pushes the current UI to the frontend. Building and emitting happen under emitMu
+// so concurrent refreshes (network replies, toast timers) reach the frontend in the order
+// their state was built: otherwise an older state can land last and hide a fresh result.
 func (s *Session) refresh() {
+	s.emitMu.Lock()
+	defer s.emitMu.Unlock()
 	s.mu.Lock()
 	ui := s.buildUI()
 	cb := s.OnUI
@@ -310,8 +318,17 @@ func (s *Session) push(sc screen) {
 	s.stack = append(s.stack, sc)
 	s.allowBuy = true
 	s.form = map[string]string{}
+	s.resetReport()
+}
+
+// resetReport forgets everything a report screen showed, so every visit starts empty.
+// Callers hold s.mu.
+func (s *Session) resetReport() {
 	s.reportRows = nil
 	s.reportLast = nil
+	s.reportSum = ""
+	s.reportAmt = ""
+	s.reportGen++
 }
 
 func (s *Session) Back() {
@@ -319,6 +336,7 @@ func (s *Session) Back() {
 	if len(s.stack) > 1 {
 		s.stack = s.stack[:len(s.stack)-1]
 	}
+	s.resetReport()
 	s.confirm = ""
 	s.confirmYes = nil
 	s.mu.Unlock()
@@ -327,6 +345,7 @@ func (s *Session) Back() {
 
 func (s *Session) Home() {
 	s.mu.Lock()
+	s.resetReport()
 	logged := false
 	for _, sc := range s.stack {
 		if sc.ID == "home" {
@@ -619,7 +638,27 @@ func (s *Session) ask(text string, yes func()) {
 	s.refresh()
 }
 
-func (s *Session) Printers() []string { return print.ListPrinters() }
+// Printers returns the printers known to the OS (installed and network). The list is
+// cached because enumerating them can take a second or more; loadPrinters refreshes it.
+func (s *Session) Printers() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]string(nil), s.printers...)
+}
+
+// loadPrinters enumerates the OS printers in the background and redraws the screen.
+func (s *Session) loadPrinters() {
+	go func() {
+		list := print.ListPrinters()
+		s.mu.Lock()
+		s.printers = list
+		s.mu.Unlock()
+		s.refresh()
+	}()
+}
+
+// P translates text for paper receipts (Latin script even when the UI is Cyrillic).
+func (s *Session) P(key string, args ...any) string { return s.Tr.Print(key, args...) }
 func (s *Session) SerialPorts() []string {
 	ports := hardware.ListSerialPorts()
 	if len(ports) == 0 {

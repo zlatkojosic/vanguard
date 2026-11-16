@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -269,27 +270,67 @@ func encodingFor(name string) encoding.Encoding {
 	}
 }
 
+// ListPrinters returns the printers the OS knows about: installed local printers and
+// network printers connected to this machine. It returns nil when none can be listed.
 func ListPrinters() []string {
-	var out []byte
-	var err error
 	switch runtime.GOOS {
-	case "darwin", "linux":
-		out, err = exec.Command("lpstat", "-a").Output()
 	case "windows":
-		out, err = exec.Command("wmic", "printer", "get", "name").Output()
+		// wmic is gone from current Windows 11, so PowerShell comes first. Get-Printer also
+		// lists connected network printers (\\server\queue).
+		if out, err := run("powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command",
+			"[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; Get-Printer | ForEach-Object { $_.Name }"); err == nil {
+			if names := parsePrinterLines(out); len(names) > 0 {
+				return names
+			}
+		}
+		if out, err := run("wmic", "printer", "get", "name"); err == nil {
+			return parsePrinterLines(strings.Replace(out, "Name", "", 1))
+		}
+	case "darwin", "linux":
+		// -e lists every destination, including network and driverless ones, one name per line
+		if out, err := run("lpstat", "-e"); err == nil {
+			if names := parsePrinterLines(out); len(names) > 0 {
+				return names
+			}
+		}
+		if out, err := run("lpstat", "-a"); err == nil {
+			return parseLpstatAccepting(out)
+		}
 	}
-	if err != nil {
-		return nil
-	}
+	return nil
+}
+
+func run(name string, args ...string) (string, error) {
+	cmd := exec.Command(name, args...)
+	hideWindow(cmd)
+	out, err := cmd.Output()
+	return string(out), err
+}
+
+// parsePrinterLines reads one printer name per line (names may contain spaces), dropping
+// blanks and duplicates and sorting the result.
+func parsePrinterLines(out string) []string {
+	seen := map[string]bool{}
 	var names []string
-	for _, line := range strings.Split(string(out), "\n") {
-		line = strings.TrimSpace(line)
-		if line == "" || strings.HasPrefix(strings.ToLower(line), "name") {
+	for _, line := range strings.Split(out, "\n") {
+		line = strings.TrimSpace(strings.TrimPrefix(line, "\ufeff"))
+		if line == "" || seen[line] {
 			continue
 		}
+		seen[line] = true
+		names = append(names, line)
+	}
+	sort.Strings(names)
+	return names
+}
+
+// parseLpstatAccepting reads `lpstat -a` ("name accepting requests since ...").
+func parseLpstatAccepting(out string) []string {
+	var lines []string
+	for _, line := range strings.Split(out, "\n") {
 		if fields := strings.Fields(line); len(fields) > 0 {
-			names = append(names, fields[0])
+			lines = append(lines, fields[0])
 		}
 	}
-	return names
+	return parsePrinterLines(strings.Join(lines, "\n"))
 }

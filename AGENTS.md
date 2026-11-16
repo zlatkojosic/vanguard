@@ -33,7 +33,7 @@ Transport is always REST over HTTPS to Fulgor, using `server` and `port` from pr
 ## Configuration
 
 - **Runtime defaults:** copy `app.properties.example` → `app.properties` in the working directory.
-- **User prefs:** OS config dir, file `vanguard/prefs.json` (language `sr` / `hr` / `en`, server, FTP host/port, …).
+- **User prefs:** OS config dir, file `vanguard/prefs.json` (language `sr` / `sr-cyrl` / `hr` / `en`, server, FTP host/port, …).
 - **FTP upgrade host:** prefs keys `storeIp` and `storePort` (Settings → Application).
 - **Dev skip self-update:** env `VANGUARD_SKIP_UPGRADE=1`.
 
@@ -83,7 +83,7 @@ Do not change the remote path or credential scheme without coordinating FTP serv
 ## Editing guidelines
 
 - Prefer extending `internal/operators` for new service flows rather than duplicating protocol logic in `internal/pos`.
-- Keep i18n strings in `internal/i18n/lang_*.properties`; avoid hard-coded UI copy in Go or JS.
+- Keep i18n strings in `internal/i18n/lang_*.properties`; avoid hard-coded UI copy in Go or JS. Every key in `lang_sr` needs a Cyrillic twin in `lang_sr_cyrl` (a test enforces it). Text printed on paper uses `Session.P` (always Latin).
 - Match existing test style: table-driven tests colocated as `*_test.go` under each package.
 - After changing upgrade, print, or protocol code, run `go test ./internal/...` before proposing a build.
 - Do not commit generated Wails bindings, local logs, `out/`, or built binaries.

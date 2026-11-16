@@ -26,7 +26,7 @@ wails build
 ./build/bin/vanguard
 ```
 
-Place `app.properties` in the working directory (`server`, `port`, `printerName`, …). Copy `app.properties.example` to start. Preferences are stored in the OS config dir as `vanguard/prefs.json` (including `language`: `sr`, `hr`, or `en`).
+Place `app.properties` in the working directory (`server`, `port`, `printerName`, …). Copy `app.properties.example` to start. Preferences are stored in the OS config dir as `vanguard/prefs.json` (including `language`: `sr`, `sr-cyrl` (Serbian Cyrillic), `hr`, or `en`).
 
 Vanguard always talks to Fulgor over HTTPS. Set the host in **Settings → Application** (or the same keys in `app.properties`):
 

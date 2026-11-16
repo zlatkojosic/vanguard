@@ -259,7 +259,9 @@ func resolve(f map[string]string) (restReq, error) {
 		return post("/v2/recharge/report/summary", reportBody(f)), nil
 	case "LogIn":
 		return restReq{}, fmt.Errorf("login is not dispatched")
-	case "gV", "cV", "rA", "rsW", "checkTransactionStatusAc", "rsAircache", "rdAircache":
+	case "rsW":
+		return post("/v2/recharge/report/week", emptyBody()), nil
+	case "gV", "cV", "rA", "checkTransactionStatusAc", "rsAircache", "rdAircache":
 		return restReq{}, fmt.Errorf("unsupported command %s", com)
 	default:
 		return restReq{}, fmt.Errorf("unknown command %s", com)
@@ -304,6 +306,13 @@ func reportBody(f map[string]string) map[string]any {
 	body := emptyBody()
 	if fd := strings.TrimSpace(f["fd"]); fd != "" {
 		body["forDay"] = fd
+	}
+	// HHmm bounds inside forDay; without them Fulgor/xrecharge report the whole day.
+	if from := strings.TrimSpace(f["fromTime"]); from != "" {
+		body["fromTime"] = from
+	}
+	if to := strings.TrimSpace(f["toTime"]); to != "" {
+		body["toTime"] = to
 	}
 	return body
 }

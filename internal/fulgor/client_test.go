@@ -213,3 +213,56 @@ func TestEnsureUTF8DecodesWindows1250(t *testing.T) {
 		t.Fatalf("valid utf8 changed: %q", got)
 	}
 }
+
+func TestDecodeWeekReport(t *testing.T) {
+	raw := []byte(`{"request":0,"code":30,"data":{"distrubuterName":"DIST","distrubuterAddress":"Ulica 1","distrubuterPhone":"033","posName":"KUPAC","posAddress":"BB",` +
+		`"fromDate":"02.11.2026.","toDate":"08.11.2026.","bankName1":"Banka","bankAddress1":"123","dateTime":"09.11.2026. 15:26",` +
+		`"data":[["xBon","216.00"],["Mtel","10.00"]],"footer":["226.00"]}}`)
+	m, err := DecodeBody(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{"err": "30", "dn": "DIST", "da": "Ulica 1", "dt": "033", "pn": "KUPAC", "pa": "BB", "f": "02.11.2026.", "t": "08.11.2026.",
+		"bn1": "Banka", "ba1": "123", "i1.1": "xBon", "i1.2": "216.00", "i2.1": "Mtel", "i2.2": "10.00", "sum2": "226.00", "rf": "09.11.2026. 15:26"}
+	for k, v := range want {
+		if m[k] != v {
+			t.Errorf("%s = %q, want %q", k, m[k], v)
+		}
+	}
+	if _, ok := m["i3.1"]; ok {
+		t.Errorf("unexpected third row: %#v", m)
+	}
+}
+
+func TestDispatchReportTimeRangeAndWeek(t *testing.T) {
+	cases := []struct {
+		name   string
+		fields map[string]string
+		path   string
+		body   map[string]any
+	}{
+		{"detail with range", map[string]string{"com": "rdNv", "fd": "091126", "fromTime": "1000", "toTime": "1330"}, "/v2/xpay/voucher/report/detail",
+			map[string]any{"forDay": "091126", "fromTime": "1000", "toTime": "1330"}},
+		{"summary with range", map[string]string{"com": "rsA", "fd": "091126", "fromTime": "0800", "toTime": "1200"}, "/v2/recharge/report/summary",
+			map[string]any{"forDay": "091126", "fromTime": "0800", "toTime": "1200"}},
+		{"no range keeps the whole day", map[string]string{"com": "rdNv", "fd": "091126"}, "/v2/xpay/voucher/report/detail",
+			map[string]any{"forDay": "091126"}},
+		{"week", map[string]string{"com": "rsW", "fd": "091126", "fromTime": "1000"}, "/v2/recharge/report/week", map[string]any{}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			req, err := resolve(c.fields)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if req.path != c.path {
+				t.Fatalf("path %q, want %q", req.path, c.path)
+			}
+			got, _ := json.Marshal(req.body)
+			want, _ := json.Marshal(c.body)
+			if string(got) != string(want) {
+				t.Fatalf("body %s, want %s", got, want)
+			}
+		})
+	}
+}

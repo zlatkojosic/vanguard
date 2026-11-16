@@ -58,7 +58,44 @@ func (v *visitor) visitLine(line Line) {
 	}
 }
 
+// reportWidths returns the column widths of a report line, shrinking the first
+// column when the row would be wider than the printer row length.
+func (v *visitor) reportWidths(r Report) []int {
+	var widths []int
+	total := 0
+	for _, c := range r.Line.Cells {
+		if rc, ok := c.(ReportColumn); ok {
+			widths = append(widths, rc.Width)
+			total += rc.Width
+		}
+	}
+	if over := total - v.rowLen; over > 0 && len(widths) > 0 && widths[0] > 0 {
+		widths[0] = max(widths[0]-over, 4)
+	}
+	return widths
+}
+
+// fitColumn pads (or truncates) val to width characters; width <= 0 leaves it as is.
+func fitColumn(val string, width, align int) string {
+	if width <= 0 {
+		return val
+	}
+	n := utf8.RuneCountInString(val)
+	switch {
+	case align == AlignRight && n < width:
+		return strings.Repeat(" ", width-n) + val
+	case align == AlignRight:
+		return " " + val
+	case n > width:
+		// right-aligned neighbours always keep a space in front of themselves
+		return string([]rune(val)[:width])
+	default:
+		return val + strings.Repeat(" ", width-n)
+	}
+}
+
 func (v *visitor) visitReport(r Report) {
+	widths := v.reportWidths(r)
 	row := 1
 	for {
 		missing := false
@@ -74,7 +111,11 @@ func (v *visitor) visitReport(r Report) {
 					missing = true
 					break
 				}
-				v.currentLine.WriteString(val)
+				w := 0
+				if col-1 < len(widths) {
+					w = widths[col-1]
+				}
+				v.currentLine.WriteString(fitColumn(strings.TrimSpace(val), w, rc.Align))
 				col++
 			case Space:
 				v.currentLine.WriteString(strings.Repeat(" ", rc.Size))

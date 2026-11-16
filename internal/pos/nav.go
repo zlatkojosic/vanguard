@@ -32,6 +32,10 @@ func (s *Session) Tap(id string) {
 		s.push(screen{ID: "report", Title: title, Args: map[string]string{"command": cmd, "kind": kind}})
 		s.mu.Unlock()
 		s.refresh()
+		if kind == "week" {
+			// the weekly report has no date or time to pick: fetch it right away
+			s.reportShow()
+		}
 	case operators.ActCmd:
 		switch act.Target {
 		case "reportShow":
@@ -64,6 +68,9 @@ func (s *Session) open(id string) {
 
 func (s *Session) openLocked(id string) {
 	s.push(screen{ID: id, Title: s.titleFor(id), Args: map[string]string{}})
+	if id == "printer" {
+		s.loadPrinters()
+	}
 }
 
 func (s *Session) titleFor(id string) string {
@@ -221,14 +228,20 @@ func (s *Session) doDeregister(pass string) {
 func (s *Session) reportShow() {
 	s.mu.Lock()
 	sc := s.cur()
+	kind := sc.Args["kind"]
+	gen := s.reportGen
 	fd := valueOr(s.form["fd"], todayDDMMYY())
 	from := valueOr(s.form["fromTime"], "0000")
 	to := valueOr(s.form["toTime"], "2359")
 	cmd := sc.Args["command"]
 	s.mu.Unlock()
-	h := s.socket().Put("com", cmd).Put("fd", fd).Put("mtr", monthFrom(fd))
-	if from != "" {
-		h.Put("fromTime", from).Put("toTime", to)
+	h := s.socket().Put("com", cmd)
+	if kind != "week" {
+		if from > to {
+			s.showToast(s.T("toast.bad_time_range"))
+			return
+		}
+		h.Put("fd", fd).Put("mtr", monthFrom(fd)).Put("fromTime", from).Put("toTime", to)
 	}
 	s.runNet(h, func(m map[string]string) {
 		m["fromTime"] = formatTime(from)
@@ -241,16 +254,47 @@ func (s *Session) reportShow() {
 			if a == "" || b == "" {
 				break
 			}
+			if kind == "week" {
+				rows = append(rows, []string{a, b}) // the week report has two columns
+				continue
+			}
 			rows = append(rows, []string{a, b, c})
 		}
+		count, amount := reportTotals(kind, m, rows)
 		s.mu.Lock()
+		if gen != s.reportGen {
+			// the user left this report (or reopened it) while the reply was in flight
+			s.mu.Unlock()
+			return
+		}
 		s.reportLast = m
 		s.reportRows = rows
-		s.reportSum = m["sum2"]
-		s.reportAmt = m["sum3"]
+		s.reportSum = count
+		s.reportAmt = amount
 		s.mu.Unlock()
 		s.refresh()
 	}, nil)
+}
+
+// reportTotals picks the transaction count and the total amount shown under a report.
+// Fulgor's footer carries the count only for detail reports; summary reports total the
+// per-operator counts and the week report has no count at all.
+func reportTotals(kind string, m map[string]string, rows [][]string) (count, amount string) {
+	switch kind {
+	case "sum":
+		n := 0
+		for _, r := range rows {
+			c, _ := strconv.Atoi(strings.TrimSpace(r[1]))
+			n += c
+		}
+		return strconv.Itoa(n), m["sum3"]
+	case "week":
+		return "", m["sum2"]
+	case "detail":
+		return valueOr(m["sum1"], strconv.Itoa(len(rows))), valueOr(m["sum2"], m["sum3"])
+	default:
+		return m["sum2"], m["sum3"]
+	}
 }
 
 func (s *Session) reportPrint() {
@@ -267,7 +311,7 @@ func (s *Session) reportPrint() {
 	case "week":
 		tmpl = print.WeekReport()
 	case "detail", "lampDay", "lampMonth":
-		tmpl = print.DetailReport(s.T("report.detail"))
+		tmpl = print.DetailReport(s.P("report.detail"))
 	default:
 		tmpl = print.SumReport()
 	}

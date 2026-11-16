@@ -63,6 +63,17 @@ func Receipt(brand, kind string, extra ...*Template) *Template {
 	return b.Template()
 }
 
+// Report column layouts, sized for the default 30 character row.
+const (
+	colName   = 12 // operator name / transaction id
+	colCount  = 6
+	colAmount = 10
+	colTxID   = 12
+	colTxAmt  = 7
+	colTxTime = 9
+	colWeekN  = 18
+)
+
 func SumReport() *Template {
 	b := NewBuilder()
 	return b.
@@ -71,7 +82,7 @@ func SumReport() *Template {
 		Line().Text("Za datum ").Param("rh").
 		Line().Param("fromTime").Text("-").Param("toTime").
 		Line().Param("mn").Text(",").Param("pa").
-		Report(3).ReportColumn().ReportColumn().ReportColumn().
+		Report(3).ReportColumnFmt(colName, AlignLeft).ReportColumnFmt(colCount, AlignRight).ReportColumnFmt(colAmount, AlignRight).
 		LineAlign(AlignLeft).Text("Ukupan iznos:").Space(1).Param("sum3").Space(1).Currency().
 		LineAlign(AlignLeft).Text("Štampano: ").Param("rf").
 		Line().
@@ -86,7 +97,7 @@ func DetailReport(title string) *Template {
 		Line().Text("Za datum ").Param("rh").
 		Line().Param("fromTime").Text("-").Param("toTime").
 		Line().Param("mn").Text(",").Param("pa").
-		Report(3).ReportColumn().ReportColumn().ReportColumn().
+		Report(3).ReportColumnFmt(colTxID, AlignLeft).ReportColumnFmt(colTxAmt, AlignRight).ReportColumnFmt(colTxTime, AlignRight).
 		LineAlign(AlignLeft).Text("Broj transakcija:").Space(1).Param("sum1").
 		LineAlign(AlignLeft).Text("Ukupan iznos:").Space(1).Param("sum2").Space(1).Currency().
 		LineAlign(AlignLeft).Text("Štampano: ").Param("rf").
@@ -97,7 +108,7 @@ func DetailReport(title string) *Template {
 func WeekReport() *Template {
 	b := NewBuilder()
 	return b.
-		Line().Param("dnreport").
+		Line().Param("dn").
 		Line().Param("da").
 		Line().Text("Tel: ").Param("dt").
 		Line().Param("bn1").Line().Param("ba1").
@@ -107,8 +118,8 @@ func WeekReport() *Template {
 		Line().Text("Za: ").Param("pn").
 		Line().Param("pa").
 		Line().Text("Izvještaj za period").
-		Line().Param("f").Param("t").
-		Report(2).ReportColumn().ReportColumn().
+		Line().Param("f").Text(" - ").Param("t").
+		Report(2).ReportColumnFmt(colWeekN, AlignLeft).ReportColumnFmt(colAmount, AlignRight).
 		LineAlign(AlignLeft).Text("Ukupan iznos:").Space(1).Param("sum2").Space(1).Currency().
 		LineAlign(AlignLeft).Text("Štampano: ").Param("rf").
 		Line().

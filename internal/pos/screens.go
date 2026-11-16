@@ -2,6 +2,7 @@ package pos
 
 import (
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -205,8 +206,14 @@ func (s *Session) uiSystem(u *UI) {
 
 func (s *Session) uiPrinter(u *UI) {
 	u.Kind = "form"
+	saved := s.Pref.GetString("printerName", "")
+	options := append([]string(nil), s.printers...) // s.mu is held by buildUI
+	if saved != "" && !slices.Contains(options, saved) {
+		// keep the configured printer selectable even if the OS no longer lists it
+		options = append([]string{saved}, options...)
+	}
 	u.Fields = []Field{
-		{Name: "printerName", Label: s.T("ui.pick_printer"), Type: "select", Value: s.Pref.GetString("printerName", ""), Options: s.Printers()},
+		{Name: "printerName", Label: s.T("ui.pick_printer"), Type: "select", Value: saved, Options: options},
 	}
 }
 
@@ -262,19 +269,28 @@ func (s *Session) uiReport(u *UI, sc screen) {
 	u.Kind = "report"
 	kind := sc.Args["kind"]
 	heads := []string{s.T("ui.col_id"), s.T("ui.col_amount"), s.T("ui.col_time")}
-	if kind == "sum" {
+	switch kind {
+	case "sum":
 		heads = []string{s.T("ui.col_service"), s.T("ui.col_count"), s.T("ui.col_amount")}
+	case "week":
+		heads = []string{s.T("ui.col_service"), s.T("ui.col_amount")}
 	}
-	u.Fields = []Field{
-		{Name: "fd", Label: s.T("ui.date"), Type: "date", Value: dateToInput(valueOr(s.form["fd"], todayDDMMYY()))},
-		{Name: "fromTime", Label: s.T("ui.from"), Type: "time", Value: formatTime(valueOr(s.form["fromTime"], "0000"))},
-		{Name: "toTime", Label: s.T("ui.to"), Type: "time", Value: formatTime(valueOr(s.form["toTime"], "2359"))},
+	if kind != "week" {
+		u.Fields = []Field{
+			{Name: "fd", Label: s.T("ui.date"), Type: "date", Value: dateToInput(valueOr(s.form["fd"], todayDDMMYY()))},
+			{Name: "fromTime", Label: s.T("ui.from"), Type: "time", Value: formatTime(valueOr(s.form["fromTime"], "0000"))},
+			{Name: "toTime", Label: s.T("ui.to"), Type: "time", Value: formatTime(valueOr(s.form["toTime"], "2359"))},
+		}
 	}
 	u.Table = &Table{Heads: heads, Rows: s.reportRows}
-	u.Summary = s.T("ui.tx_count", s.reportSum)
-	if s.reportAmt != "" {
-		u.Summary += "\n" + s.T("ui.tx_sum", s.reportAmt)
+	var lines []string
+	if s.reportSum != "" {
+		lines = append(lines, s.T("ui.tx_count", s.reportSum))
 	}
+	if s.reportAmt != "" {
+		lines = append(lines, s.T("ui.tx_sum", s.reportAmt))
+	}
+	u.Summary = strings.Join(lines, "\n")
 }
 
 func (s *Session) uiDeregister(u *UI) {

@@ -208,6 +208,16 @@ func (b *Builder) ReportColumn() *Builder {
 	return b
 }
 
+// ReportColumnFmt adds a report column padded to width characters. Right-aligned
+// columns grow when needed so neighbouring columns never run together.
+func (b *Builder) ReportColumnFmt(width, align int) *Builder {
+	if b.pendingRep != nil {
+		b.pendingRep.Line.Align = AlignLeft
+		b.pendingRep.Line.Cells = append(b.pendingRep.Line.Cells, ReportColumn{Width: width, Align: align})
+	}
+	return b
+}
+
 func (b *Builder) ensureLine() {
 	if b.currentLine == nil {
 		b.currentLine = &Line{Align: AlignCenter}

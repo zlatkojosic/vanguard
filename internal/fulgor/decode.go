@@ -87,6 +87,13 @@ func flatten(in map[string]any, out map[string]string) {
 }
 
 func flattenFooter(v any, out map[string]string) {
+	if list, ok := v.([]any); ok {
+		// week report footer: [total amount]
+		if len(list) > 0 {
+			out["sum2"] = asString(list[0])
+		}
+		return
+	}
 	footer, ok := v.(map[string]any)
 	if !ok {
 		return
@@ -130,11 +137,18 @@ func flattenLampicaTotals(in map[string]any, out map[string]string) {
 
 func flattenReportItems(items []any, out map[string]string) {
 	for i, item := range items {
+		n := i + 1
+		if cols, ok := item.([]any); ok {
+			// week report rows are plain arrays: [name, amount]
+			for j, c := range cols {
+				out[fmt.Sprintf("i%d.%d", n, j+1)] = asString(c)
+			}
+			continue
+		}
 		row, ok := item.(map[string]any)
 		if !ok {
 			continue
 		}
-		n := i + 1
 		a, b, c := reportCols(row)
 		out[fmt.Sprintf("i%d.1", n)] = a
 		out[fmt.Sprintf("i%d.2", n)] = b
@@ -193,6 +207,34 @@ func jsonToSocket(k string) string {
 		return "sn"
 	case "productName":
 		return "pn"
+	case "distrubuterName":
+		return "dn"
+	case "distrubuterAddress":
+		return "da"
+	case "distrubuterPhone":
+		return "dt"
+	case "posName":
+		return "pn"
+	case "fromDate":
+		return "f"
+	case "toDate":
+		return "t"
+	case "bankName1":
+		return "bn1"
+	case "bankAddress1":
+		return "ba1"
+	case "bankName2":
+		return "bn2"
+	case "bankAddress2":
+		return "ba2"
+	case "bankName3":
+		return "bn3"
+	case "bankAddress3":
+		return "ba3"
+	case "bankName4":
+		return "bn4"
+	case "bankAddress4":
+		return "ba4"
 	case "text1":
 		return "pm1"
 	case "text2":

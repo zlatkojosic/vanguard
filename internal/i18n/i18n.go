@@ -14,6 +14,9 @@ import (
 //go:embed lang_sr.properties
 var langSR []byte
 
+//go:embed lang_sr_cyrl.properties
+var langSRCyrl []byte
+
 //go:embed lang_hr.properties
 var langHR []byte
 
@@ -21,6 +24,9 @@ var langHR []byte
 var langEN []byte
 
 const DefaultLang = "sr"
+
+// LangSRCyrl is Serbian in Cyrillic script (UI only; paper receipts stay Latin, see Translator.Print).
+const LangSRCyrl = "sr-cyrl"
 
 // DefaultCurrency is used for the {cur} placeholder until Fulgor supplies one.
 const DefaultCurrency = "KM"
@@ -32,6 +38,7 @@ type Lang struct {
 func Languages() []Lang {
 	return []Lang{
 		{ID: "sr", Label: "Srpski"},
+		{ID: LangSRCyrl, Label: "Српски (ћирилица)"},
 		{ID: "hr", Label: "Hrvatski"},
 		{ID: "en", Label: "English"},
 	}
@@ -39,6 +46,8 @@ func Languages() []Lang {
 
 func Normalize(code string) string {
 	switch strings.ToLower(strings.TrimSpace(code)) {
+	case "sr-cyrl", "sr_cyrl", "sr-cyrillic", "src", "cyrillic", "sr-rs-cyrl":
+		return LangSRCyrl
 	case "en", "eng", "english":
 		return "en"
 	case "hr", "hrv", "cro", "croatian":
@@ -61,9 +70,10 @@ func New() *Translator {
 	t := &Translator{
 		lang: DefaultLang,
 		packs: map[string]map[string]string{
-			"sr": load(langSR),
-			"hr": load(langHR),
-			"en": load(langEN),
+			"sr":       load(langSR),
+			LangSRCyrl: load(langSRCyrl),
+			"hr":       load(langHR),
+			"en":       load(langEN),
 		},
 	}
 	return t
@@ -98,11 +108,17 @@ func (t *Translator) Translate(key string) string {
 }
 
 func (t *Translator) T(key string, args ...any) string {
+	t.mu.RLock()
+	lang := t.lang
+	t.mu.RUnlock()
+	return t.translate(lang, key, args...)
+}
+
+func (t *Translator) translate(lang, key string, args ...any) string {
 	if key == "" {
 		return ""
 	}
 	t.mu.RLock()
-	lang := t.lang
 	cur := t.cur
 	packs := t.packs
 	t.mu.RUnlock()
@@ -117,6 +133,16 @@ func (t *Translator) T(key string, args ...any) string {
 		cur = DefaultCurrency
 	}
 	return strings.ReplaceAll(msg, "{cur}", cur)
+}
+
+// Print translates text that goes on paper. Receipt printers and fiscal devices use
+// single-byte code pages without Cyrillic, so Serbian Cyrillic prints in Latin script.
+func (t *Translator) Print(key string, args ...any) string {
+	lang := t.Lang()
+	if lang == LangSRCyrl {
+		lang = DefaultLang
+	}
+	return t.translate(lang, key, args...)
 }
 
 func lookup(packs map[string]map[string]string, lang, key string) (string, bool) {

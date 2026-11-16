@@ -1,6 +1,9 @@
 package i18n
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestTranslateFallback(t *testing.T) {
 	tr := New()
@@ -60,5 +63,70 @@ func TestCurrencyPlaceholder(t *testing.T) {
 	tr.SetCurrency("EUR")
 	if got := tr.T("422"); got != "Iznos je manji od 1 EUR" {
 		t.Errorf("422: %q", got)
+	}
+}
+
+func TestSerbianCyrillic(t *testing.T) {
+	tr := New()
+	tr.SetLang("sr-cyrl")
+	if tr.Lang() != LangSRCyrl {
+		t.Fatalf("lang %q", tr.Lang())
+	}
+	if got := tr.T("chrome.login"); got != "Пријава" {
+		t.Fatalf("login: %q", got)
+	}
+	if got := tr.T("report.week"); got != "Седмични извјештај" {
+		t.Fatalf("week: %q", got)
+	}
+	// placeholders and format verbs survive transliteration
+	if got := tr.T("ui.tx_sum", "5"); got != "Укупан износ: 5 KM" {
+		t.Fatalf("tx_sum: %q", got)
+	}
+	if got := tr.T("toast.amount_range", 1, 200); got != "Износ мора бити од 1 до 200 KM" {
+		t.Fatalf("amount_range: %q", got)
+	}
+}
+
+func TestSerbianCyrillicCoversEveryLatinKey(t *testing.T) {
+	latin, cyrl := load(langSR), load(langSRCyrl)
+	for k, v := range latin {
+		cv, ok := cyrl[k]
+		if !ok {
+			t.Errorf("key %q missing from the Cyrillic pack", k)
+			continue
+		}
+		if strings.Count(v, "%") != strings.Count(cv, "%") || strings.Count(v, "{cur}") != strings.Count(cv, "{cur}") {
+			t.Errorf("key %q: format verbs differ: %q vs %q", k, v, cv)
+		}
+	}
+	for k, v := range cyrl {
+		for _, r := range v {
+			if strings.ContainsRune("čćžšđČĆŽŠĐ", r) {
+				t.Errorf("key %q still has Latin diacritics: %q", k, v)
+				break
+			}
+		}
+	}
+}
+
+func TestPrintStaysLatinForCyrillic(t *testing.T) {
+	tr := New()
+	tr.SetLang("sr-cyrl")
+	if got := tr.Print("report.detail"); got != "Detaljni izvještaj" {
+		t.Fatalf("print: %q", got)
+	}
+	if got := tr.T("report.detail"); got != "Детаљни извјештај" {
+		t.Fatalf("ui: %q", got)
+	}
+}
+
+func TestNormalizeCyrillic(t *testing.T) {
+	for _, in := range []string{"sr-Cyrl", "SR_CYRL", "src", "cyrillic"} {
+		if got := Normalize(in); got != LangSRCyrl {
+			t.Errorf("%q -> %q", in, got)
+		}
+	}
+	if Normalize("sr") != "sr" {
+		t.Error("sr must stay Latin")
 	}
 }
