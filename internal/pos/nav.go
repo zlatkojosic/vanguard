@@ -148,16 +148,6 @@ func (s *Session) saveSystem(v map[string]string) {
 	st.PutString("serverIp", v["serverIp"])
 	p, _ := strconv.Atoi(v["serverPort"])
 	st.PutInt("serverPort", p)
-	transport := strings.ToLower(strings.TrimSpace(v["transport"]))
-	if transport != "rest" {
-		transport = "socket"
-	}
-	st.PutString("transport", transport)
-	scheme := strings.ToLower(strings.TrimSpace(v["scheme"]))
-	if scheme != "https" {
-		scheme = "http"
-	}
-	st.PutString("scheme", scheme)
 	st.PutString("storeIp", v["storeIp"])
 	fp, _ := strconv.Atoi(v["storePort"])
 	st.PutInt("storePort", fp)

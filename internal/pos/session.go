@@ -21,7 +21,7 @@ import (
 	"nts/vanguard/internal/upgrade"
 )
 
-const Version = "16.3.6"
+const Version = "16.3.7"
 
 type screen struct {
 	ID    string
@@ -424,21 +424,19 @@ func (s *Session) SetLang(code string) {
 	s.showToast(s.T("toast.language", label))
 }
 
-func (s *Session) useREST() bool {
-	t := strings.ToLower(s.Pref.GetString("transport", "socket"))
-	return t == "rest" || t == "http" || t == "fulgor"
-}
+// useREST is always true: Vanguard talks to Fulgor over HTTP only.
+func (s *Session) useREST() bool { return true }
 
 func (s *Session) rest() *fulgor.Client {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.restClient == nil {
-		port := s.Pref.GetInt("serverPort", 8080)
+		port := s.Pref.GetInt("serverPort", 9494)
 		if port == 0 {
-			port = 8080
+			port = 9494
 		}
 		s.restClient = fulgor.New(fulgor.Config{
-			BaseURL: fulgor.BaseURL(s.Pref.GetString("scheme", "http"), s.Pref.GetString("serverIp", "127.0.0.1"), port),
+			BaseURL: fulgor.BaseURL(s.Pref.GetString("serverIp", "127.0.0.1"), port),
 		})
 	}
 	return s.restClient

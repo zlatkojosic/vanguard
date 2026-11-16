@@ -28,15 +28,14 @@ wails build
 
 Place `app.properties` in the working directory (`server`, `port`, `printerName`, …). Copy `app.properties.example` to start. Preferences are stored in the OS config dir as `vanguard/prefs.json` (including `language`: `sr`, `hr`, or `en`).
 
-To talk to Fulgor over HTTP instead of the legacy xrecharge socket, open **Settings → Application** (or set the same keys in `app.properties`):
+Vanguard always talks to Fulgor over HTTPS. Set the host in **Settings → Application** (or the same keys in `app.properties`):
 
 ```
-transport=rest
 server=127.0.0.1
-port=8080
+port=9494
 ```
 
-The Application screen has host, port, connection (`socket` / `rest`), and HTTP scheme. Default `transport=socket` keeps the old TCP protocol on port 10887.
+The Application screen has host and port (always HTTPS).
 
 Window size is 480×560. Keyboard: Enter confirms, Escape goes back, digits 1–9 select menu tiles when shortcuts are enabled.
 

@@ -1,7 +1,5 @@
 server=127.0.0.1
-port=8080
-transport=rest
-scheme=http
+port=9494
 password=111
 useFiscal=false
 useSerial=false

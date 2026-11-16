@@ -73,7 +73,7 @@ func TestChromeAndOperatorScreens(t *testing.T) {
 	for _, f := range ui.Fields {
 		got[f.Name] = f
 	}
-	for _, name := range []string{"serverIp", "serverPort", "transport", "scheme"} {
+	for _, name := range []string{"serverIp", "serverPort"} {
 		if _, ok := got[name]; !ok {
 			t.Fatalf("system missing %s: %+v", name, ui.Fields)
 		}
@@ -81,17 +81,13 @@ func TestChromeAndOperatorScreens(t *testing.T) {
 	if _, ok := got["userId"]; ok {
 		t.Fatal("userId should not be on the form")
 	}
-	if got["transport"].Type != "select" || got["transport"].Value != "socket" {
-		t.Fatalf("transport %+v", got["transport"])
+	if _, ok := got["transport"]; ok {
+		t.Fatal("transport should not be on the form")
 	}
 
 	s.Submit(map[string]string{
-		"serverIp": "127.0.0.1", "serverPort": "8080", "transport": "rest",
-		"scheme": "http",
+		"serverIp": "127.0.0.1", "serverPort": "8080",
 	})
-	if s.Pref.GetString("transport", "") != "rest" {
-		t.Fatalf("save rest transport=%s", s.Pref.GetString("transport", ""))
-	}
 	if !s.useREST() {
 		t.Fatal("expected rest after save")
 	}

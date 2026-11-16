@@ -197,27 +197,10 @@ func (s *Session) uiSystem(u *UI) {
 		{Name: "userSerialNumber", Label: s.T("ui.terminal_sn"), Type: "text", Value: st.GetString("userSerialNumber", "")},
 		{Name: "serverIp", Label: s.T("ui.server_ip"), Type: "text", Value: st.GetString("serverIp", "")},
 		{Name: "serverPort", Label: s.T("ui.server_port"), Type: "text", Value: strconv.Itoa(st.GetInt("serverPort", 0))},
-		{Name: "transport", Label: s.T("ui.transport"), Type: "select", Value: transportOf(st), Options: []string{"socket", "rest"}},
-		{Name: "scheme", Label: s.T("ui.scheme"), Type: "select", Value: schemeOf(st), Options: []string{"http", "https"}},
 		{Name: "storeIp", Label: s.T("ui.ftp_ip"), Type: "text", Value: st.GetString("storeIp", "")},
 		{Name: "storePort", Label: s.T("ui.ftp_port"), Type: "text", Value: strconv.Itoa(st.GetInt("storePort", 0))},
 		{Name: "userShortCut", Label: s.T("ui.shortcuts"), Type: "check", Value: boolStr(st.GetBool("userShortCut", false))},
 	}
-}
-
-func transportOf(st store.Store) string {
-	t := strings.ToLower(st.GetString("transport", "socket"))
-	if t == "rest" || t == "http" || t == "fulgor" {
-		return "rest"
-	}
-	return "socket"
-}
-
-func schemeOf(st store.Store) string {
-	if st.GetString("scheme", "http") == "https" {
-		return "https"
-	}
-	return "http"
 }
 
 func (s *Session) uiPrinter(u *UI) {
@@ -366,10 +349,6 @@ func LoadProperties(st store.Store) {
 		case "pageScale":
 			f, _ := strconv.ParseFloat(v, 64)
 			seed.PutFloat("pageScale", f)
-		case "transport":
-			seed.PutString("transport", v)
-		case "scheme":
-			seed.PutString("scheme", v)
 		}
 	}
 	_ = st.Save()

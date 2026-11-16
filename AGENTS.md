@@ -14,8 +14,7 @@ Operational detail lives in [`README.md`](README.md) — do not duplicate long r
 - **Frontend:** static assets in `frontend/dist/`; Wails bindings land in `frontend/wailsjs/` (generated, gitignored).
 - **Build metadata:** `wails.json` — product name/version and post-build SHA256 hook.
 
-Default transport is legacy TCP socket on port 10887.
-REST mode uses `transport=rest` with `server`, `port`, and `scheme` from prefs or `app.properties`.
+Transport is always REST over HTTPS to Fulgor, using `server` and `port` from prefs or `app.properties`.
 
 ## Package map
 
@@ -34,7 +33,7 @@ REST mode uses `transport=rest` with `server`, `port`, and `scheme` from prefs o
 ## Configuration
 
 - **Runtime defaults:** copy `app.properties.example` → `app.properties` in the working directory.
-- **User prefs:** OS config dir, file `vanguard/prefs.json` (language `sr` / `hr` / `en`, server, FTP host/port, transport, …).
+- **User prefs:** OS config dir, file `vanguard/prefs.json` (language `sr` / `hr` / `en`, server, FTP host/port, …).
 - **FTP upgrade host:** prefs keys `storeIp` and `storePort` (Settings → Application).
 - **Dev skip self-update:** env `VANGUARD_SKIP_UPGRADE=1`.
 

@@ -216,17 +216,15 @@ func IsTimeout(err error) bool {
 	return errors.As(err, &ne) && ne.Timeout()
 }
 
-func BaseURL(scheme, host string, port int) string {
-	if scheme == "" {
-		scheme = "http"
-	}
+// BaseURL is always https: Fulgor serves TLS only.
+func BaseURL(host string, port int) string {
 	if host == "" {
 		host = "127.0.0.1"
 	}
 	if port == 0 {
-		port = 8080
+		port = 9494
 	}
-	return fmt.Sprintf("%s://%s:%d", scheme, host, port)
+	return fmt.Sprintf("https://%s:%d", host, port)
 }
 
 func newHTTPClient(baseURL string, timeout time.Duration) *http.Client {
