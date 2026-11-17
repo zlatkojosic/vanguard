@@ -88,7 +88,7 @@ func writeOS(j *Job) error {
 	case "linux":
 		cmd = exec.Command("lp", "-d", j.Settings.PrinterName, tmp.Name())
 	case "windows":
-		cmd = exec.Command("notepad", "/pt", tmp.Name(), j.Settings.PrinterName)
+		return printWindows(tmp.Name(), j.Settings)
 	default:
 		return fmt.Errorf("unsupported OS print: %s", runtime.GOOS)
 	}

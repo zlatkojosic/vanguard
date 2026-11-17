@@ -547,6 +547,7 @@ func (s *Session) doPrint(params map[string]string, tmpl *print.Template, servic
 			}
 			var pe *print.PrintError
 			if errors.As(err, &pe) {
+				log.Printf("print failed: %v", pe)
 				s.showToast(s.T("toast.printer_failed", pe.Printer))
 				return
 			}
