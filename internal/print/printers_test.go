@@ -24,3 +24,12 @@ func TestParseLpstatAccepting(t *testing.T) {
 		t.Fatalf("got %q want %q", got, want)
 	}
 }
+
+func TestParsePrinterLinesCaseInsensitiveDedupe(t *testing.T) {
+	// the same network queue can come from Get-Printer, Win32_Printer and the registry
+	out := "\\\\SERVER\\Kasa 1\r\n\\\\server\\kasa 1\r\nHP LaserJet\r\n"
+	want := []string{"HP LaserJet", "\\\\SERVER\\Kasa 1"}
+	if got := parsePrinterLines(out); !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %q want %q", got, want)
+	}
+}

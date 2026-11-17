@@ -208,6 +208,22 @@ func TestPrinterScreenListsOSPrinters(t *testing.T) {
 	}
 }
 
+// A network printer the OS does not list can be typed in; the typed path wins over the dropdown.
+func TestPrinterManualEntryWins(t *testing.T) {
+	s := New(store.NewMemory())
+	s.mu.Lock()
+	s.stack = []screen{{ID: "home"}, {ID: "printer", Title: "Printer"}}
+	s.mu.Unlock()
+	s.savePrinter(map[string]string{"printerName": "HP_LaserJet", "printerManual": "  \\\\SERVER\\Kasa 1 "})
+	if got := s.Pref.GetString("printerName", ""); got != "\\\\SERVER\\Kasa 1" {
+		t.Fatalf("printerName %q", got)
+	}
+	s.savePrinter(map[string]string{"printerName": "HP_LaserJet", "printerManual": ""})
+	if got := s.Pref.GetString("printerName", ""); got != "HP_LaserJet" {
+		t.Fatalf("printerName %q", got)
+	}
+}
+
 // A Fulgor xBon sale reply carries the promo lines as text1..text3; they must reach the slip.
 func TestXBonPromoLinesReachTheSlip(t *testing.T) {
 	raw := []byte(`{"request":1,"code":30,"data":{"err":30,"transactionId":10164242309352,"voucherCode":"39830010296385","voucherSerialNumber":"101017556248",` +

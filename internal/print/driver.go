@@ -275,10 +275,11 @@ func encodingFor(name string) encoding.Encoding {
 func ListPrinters() []string {
 	switch runtime.GOOS {
 	case "windows":
-		// wmic is gone from current Windows 11, so PowerShell comes first. Get-Printer also
-		// lists connected network printers (\\server\queue).
-		if out, err := run("powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command",
-			"[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; Get-Printer | ForEach-Object { $_.Name }"); err == nil {
+		// One script that gathers every place Windows keeps printers, because no single source
+		// has them all: Get-Printer (local queues and, usually, connections), Win32_Printer (what
+		// the old Printers control panel shows) and the per-user connection list in the registry
+		// (\\server\queue printers added with "Connect to printer").
+		if out, err := run("powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", windowsPrinterScript); err == nil {
 			if names := parsePrinterLines(out); len(names) > 0 {
 				return names
 			}
@@ -300,6 +301,20 @@ func ListPrinters() []string {
 	return nil
 }
 
+// windowsPrinterScript prints one printer name per line. Each source is tried on its own so a
+// failure in one (no spooler cmdlets, no CIM, no registry key) does not hide the others.
+const windowsPrinterScript = `[Console]::OutputEncoding=[System.Text.Encoding]::UTF8
+$n=@()
+try { $n += Get-Printer -ErrorAction Stop | ForEach-Object { $_.Name } } catch {}
+try { $n += Get-CimInstance -ClassName Win32_Printer -ErrorAction Stop | ForEach-Object { $_.Name } } catch {}
+try {
+  Get-ChildItem 'HKCU:\Printers\Connections' -ErrorAction Stop | ForEach-Object {
+    $k = $_.PSChildName
+    if ($k.StartsWith(',,')) { $k = $k.Substring(2); $i = $k.IndexOf(','); if ($i -gt 0) { $n += ('\\' + $k.Substring(0,$i) + '\' + $k.Substring($i+1)) } }
+  }
+} catch {}
+$n | Sort-Object -Unique`
+
 func run(name string, args ...string) (string, error) {
 	cmd := exec.Command(name, args...)
 	hideWindow(cmd)
@@ -314,10 +329,12 @@ func parsePrinterLines(out string) []string {
 	var names []string
 	for _, line := range strings.Split(out, "\n") {
 		line = strings.TrimSpace(strings.TrimPrefix(line, "\ufeff"))
-		if line == "" || seen[line] {
+		// Windows printer names are case-insensitive: the same queue can come from two sources
+		if key := strings.ToLower(line); line == "" || seen[key] {
 			continue
+		} else {
+			seen[key] = true
 		}
-		seen[line] = true
 		names = append(names, line)
 	}
 	sort.Strings(names)

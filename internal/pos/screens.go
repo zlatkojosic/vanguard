@@ -214,6 +214,8 @@ func (s *Session) uiPrinter(u *UI) {
 	}
 	u.Fields = []Field{
 		{Name: "printerName", Label: s.T("ui.pick_printer"), Type: "select", Value: saved, Options: options},
+		// a network printer the OS does not list can still be typed in, e.g. \\SERVER\Kasa 1
+		{Name: "printerManual", Label: s.T("ui.printer_manual"), Type: "text", Value: ""},
 	}
 }
 

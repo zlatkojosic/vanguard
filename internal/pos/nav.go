@@ -165,13 +165,17 @@ func (s *Session) saveSystem(v map[string]string) {
 }
 
 func (s *Session) savePrinter(v map[string]string) {
-	if strings.TrimSpace(v["printerName"]) == "" {
+	name := strings.TrimSpace(v["printerManual"])
+	if name == "" {
+		name = strings.TrimSpace(v["printerName"])
+	}
+	if name == "" {
 		s.showToast(s.T("toast.printer_missing"))
 		return
 	}
-	s.Pref.PutString("printerName", v["printerName"])
+	s.Pref.PutString("printerName", name)
 	_ = s.Pref.Save()
-	s.showToast(s.T("toast.printer_picked", v["printerName"]))
+	s.showToast(s.T("toast.printer_picked", name))
 	s.Back()
 }
 

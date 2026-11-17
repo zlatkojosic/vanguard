@@ -21,7 +21,7 @@ import (
 	"nts/vanguard/internal/upgrade"
 )
 
-const Version = "16.3.8"
+const Version = "16.3.9"
 
 type screen struct {
 	ID    string
