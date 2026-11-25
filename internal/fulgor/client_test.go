@@ -266,3 +266,13 @@ func TestDispatchReportTimeRangeAndWeek(t *testing.T) {
 		})
 	}
 }
+
+func TestParseOperatorConfigInfoLines(t *testing.T) {
+	ov := ParseOperatorConfig([]byte(`{"operatorConfig":{"currency":"KM","operators":{"xBon":{"amounts":[5],"info":["a","b"]},"ero":{"amounts":[2]}}}}`))
+	if got := ov.InfoFor("xBon"); len(got) != 2 || got[0] != "a" || got[1] != "b" {
+		t.Fatalf("xBon info = %#v", got)
+	}
+	if got := ov.InfoFor("ero"); len(got) != 0 {
+		t.Fatalf("ero info = %#v", got)
+	}
+}

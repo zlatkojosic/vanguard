@@ -6,16 +6,17 @@ import (
 )
 
 var xbonParams = Params{
-	"dts": "23.10.2026./10:02:13",
-	"mn":  "TEST KUPAC TT čćžšđČĆŽĐŠ",
-	"pa":  "MEĐUGORJE BB",
-	"amt": "5.00",
-	"vc":  "39830010296385",
-	"vsn": "101017556248",
-	"tid": "10164242309352",
-	"edt": "23.10.2027.",
-	"pm1": "0c: xBon-om možete dopuniti OLX.",
-	"pm2": "1c: Xbon-om možete dopuniti SVEX.",
+	"dts":   "23.10.2026./10:02:13",
+	"mn":    "TEST KUPAC TT čćžšđČĆŽĐŠ",
+	"pa":    "MEĐUGORJE BB",
+	"amt":   "5.00",
+	"vc":    "39830010296385",
+	"vsn":   "101017556248",
+	"tid":   "10164242309352",
+	"edt":   "23.10.2027.",
+	"pm1":   "0c: xBon-om možete dopuniti OLX.",
+	"pm2":   "1c: Xbon-om možete dopuniti SVEX.",
+	"info1": "Informacije na:www.sistemx.ba",
 }
 
 // Expected output is the legacy PC app slip (stara pc app), at row length 32.
@@ -101,5 +102,27 @@ func TestReceiptCurrencyParam(t *testing.T) {
 	}
 	if strings.Contains(got, "KM") {
 		t.Errorf("unexpected KM in %q", got)
+	}
+}
+
+func TestXBonInfoLinesComeFromParams(t *testing.T) {
+	set, _ := SetFor("xBon")
+	p := Params{}
+	for k, v := range xbonParams {
+		p[k] = v
+	}
+	delete(p, "info1")
+	SetInfoLines(p, []string{"Prvi red", " ", "Tel: 033 123 456"})
+	got := Render(set.Recharge, p, 32)
+	if !strings.Contains(got, " Prvi red \n") || !strings.Contains(got, "Tel: 033 123 456 \n") {
+		t.Fatalf("info lines missing:\n%q", got)
+	}
+	if strings.Contains(got, "sistemx") {
+		t.Fatalf("hardcoded info still printed:\n%q", got)
+	}
+	delete(p, "info1")
+	delete(p, "info2")
+	if none := Render(set.Recharge, p, 32); strings.Contains(none, "Tel:") || strings.Contains(none, "\n \n") {
+		t.Fatalf("no info lines expected, got:\n%q", none)
 	}
 }

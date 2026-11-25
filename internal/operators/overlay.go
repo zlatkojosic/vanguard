@@ -12,6 +12,12 @@ type Overlay struct {
 	Currency string
 	Amounts  map[string][]int
 	Limits   map[string]Limit
+	Info     map[string][]string // extra slip lines per service, from Fulgor operators.json
+}
+
+// InfoFor returns the configured extra slip lines for a service.
+func (o Overlay) InfoFor(service string) []string {
+	return o.Info[service]
 }
 
 // Limit is the allowed direct-entry amount range for one service. Zero fields keep catalog defaults.

@@ -152,6 +152,34 @@ func (b *Builder) Param(key string) *Builder {
 	return b
 }
 
+// ParamInfoPrefix prefixes the Params keys (info1, info2, ...) holding extra slip lines.
+const ParamInfoPrefix = "info"
+
+// MaxInfoLines is how many extra slip lines InfoLines can print.
+const MaxInfoLines = 10
+
+// SetInfoLines stores lines in params as info1..infoN (blank lines are skipped, extras beyond MaxInfoLines dropped).
+func SetInfoLines(p map[string]string, lines []string) {
+	n := 0
+	for _, l := range lines {
+		if strings.TrimSpace(l) == "" || n == MaxInfoLines {
+			continue
+		}
+		n++
+		p[ParamInfoPrefix+itoa(n)] = l
+	}
+}
+
+// InfoLines appends one centered line per info param that is present (see SetInfoLines).
+func (b *Builder) InfoLines() *Builder {
+	for i := 1; i <= MaxInfoLines; i++ {
+		key := ParamInfoPrefix + itoa(i)
+		b.Line().Param(key)
+		b.currentLine.Condition = func(p Params) bool { return strings.TrimSpace(p[key]) != "" }
+	}
+	return b
+}
+
 // DefaultCurrency is printed when the job carries no "cur" param.
 const DefaultCurrency = "KM"
 

@@ -38,7 +38,7 @@ func xbonSet() *Set {
 		Template()
 	serial := NewBuilder().Line().Text("Serijski broj: ").Param("vsn").Template()
 	validUntil := NewBuilder().Line().Text("Neaktivirani kod vrijedi do:").Line().Param("edt").Template()
-	info := NewBuilder().Line().Text("Informacije na:www.sistemx.ba").Template()
+	info := NewBuilder().InfoLines().Template() // rows come from Fulgor operators.json "info"
 	price2 := NewBuilder().Line().Text("Cijena ").Space(1).Param("amt").Currency().Template()
 	chargeText := NewBuilder().Line().Text("xBon storniranje vaucera").Template()
 	copyText := NewBuilder().Line().Text("Kopija posljednjeg bona").Template()

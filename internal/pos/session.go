@@ -537,6 +537,7 @@ func (s *Session) doPrint(params map[string]string, tmpl *print.Template, servic
 	}
 	s.mu.Lock()
 	p[print.ParamCurrency] = s.opCfg.CurrencyOr(operators.DefaultCurrency)
+	print.SetInfoLines(p, s.opCfg.InfoFor(service))
 	s.mu.Unlock()
 	job := &print.Job{Settings: s.printSettings(), Template: tmpl, Params: print.FromMap(p)}
 	go func() {

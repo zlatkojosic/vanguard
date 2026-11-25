@@ -11,9 +11,10 @@ func ParseOperatorConfig(raw []byte) operators.Overlay {
 		OperatorConfig *struct {
 			Currency  string `json:"currency"`
 			Operators map[string]struct {
-				Amounts []int `json:"amounts"`
-				Min     int   `json:"min"`
-				Max     int   `json:"max"`
+				Amounts []int    `json:"amounts"`
+				Min     int      `json:"min"`
+				Max     int      `json:"max"`
+				Info    []string `json:"info"`
 			} `json:"operators"`
 		} `json:"operatorConfig"`
 	}
@@ -24,10 +25,14 @@ func ParseOperatorConfig(raw []byte) operators.Overlay {
 		Currency: body.OperatorConfig.Currency,
 		Amounts:  map[string][]int{},
 		Limits:   map[string]operators.Limit{},
+		Info:     map[string][]string{},
 	}
 	for code, op := range body.OperatorConfig.Operators {
 		if op.Min > 0 || op.Max > 0 {
 			ov.Limits[code] = operators.Limit{Min: op.Min, Max: op.Max}
+		}
+		if len(op.Info) > 0 {
+			ov.Info[code] = append([]string(nil), op.Info...)
 		}
 		if len(op.Amounts) > 0 {
 			ov.Amounts[code] = append([]int(nil), op.Amounts...)
