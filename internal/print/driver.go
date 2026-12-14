@@ -38,6 +38,7 @@ type Job struct {
 	Settings Settings
 	Template *Template
 	Params   Params
+	Text     Translate // wording for the template's labels
 	Content  string
 }
 
@@ -49,7 +50,7 @@ func (j *Job) Rendered() string {
 	if row <= 0 {
 		row = 30
 	}
-	j.Content = Render(j.Template, j.Params, row)
+	j.Content = Render(j.Template, j.Params, row, j.Text)
 	return j.Content
 }
 

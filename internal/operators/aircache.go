@@ -77,10 +77,10 @@ func acTmpl() *print.Template {
 	return b.Line().Text("AIRCASH").
 		Line().Param("dts").
 		Line().Param("mn").Text(",").Param("pa").
-		Line().Text("Kod: ").Param("code").
-		Line().Text("Barkod: ").Param("bc").
+		Line().Label("print.code").Text(" ").Param("code").
+		Line().Label("print.barcode").Text(" ").Param("bc").
 		Line().Param("amt").Space(1).Currency().
-		Line().Text("ID transakcije").Line().Param("tid").
+		Line().Label("print.id_tx").Line().Param("tid").
 		Line().Template()
 }
 

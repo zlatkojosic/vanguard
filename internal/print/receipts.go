@@ -8,16 +8,16 @@ func CommonBlocks() (dateTime, address, transactionID, stornID, voucherCode, pho
 	address = b.Line().Param("mn").Text(",").Param("pa").Template()
 
 	b = NewBuilder()
-	transactionID = b.Line().Text("ID transakcije").Line().Param("tid").Template()
+	transactionID = b.Line().Label("print.id_tx").Line().Param("tid").Template()
 
 	b = NewBuilder()
-	stornID = b.Line().Text("ID stornirane transakcije").Line().Param("stid").Template()
+	stornID = b.Line().Label("print.id_storno_tx").Line().Param("stid").Template()
 
 	b = NewBuilder()
-	voucherCode = b.Line().Text("14-znamenkasti kod:").Line().Param("vc").Template()
+	voucherCode = b.Line().Label("print.code14").Line().Param("vc").Template()
 
 	b = NewBuilder()
-	phoneNumber = b.Line().Text("Broj telefona: ").Param("phN").Template()
+	phoneNumber = b.Line().Label("print.phone").Text(" ").Param("phN").Template()
 	return
 }
 
@@ -30,18 +30,30 @@ func PromoMessages() *Template {
 		Template()
 }
 
-func Receipt(brand, kind string, extra ...*Template) *Template {
+// TopupHeader, VoucherHeader and SaleHeader name what a receipt is for.
+func TopupHeader(brand string) Label {
+	return Label{Key: "print.topup_header", Args: []any{brand}}
+}
+
+func VoucherHeader(brand string) Label {
+	return Label{Key: "print.voucher_header", Args: []any{brand}}
+}
+
+func SaleHeader() Label { return Label{Key: "print.sale_header"} }
+
+func Receipt(header Label, kind string, extra ...*Template) *Template {
 	dateTime, address, tid, storn, voucher, phone := CommonBlocks()
+	title := func(b *Builder) *Builder { return b.Line().Label(header.Key, header.Args...) }
 	b := NewBuilder()
 	b.Add(dateTime).Add(address)
-	b.Line().Text(brand)
+	title(b)
 	switch kind {
 	case "charge":
-		b.Line().Text(brand + " storniranje dopune")
+		title(b).Text(" ").Label("print.storno_topup")
 		b.Line().Param("amt").Space(1).Currency()
 		b.Add(storn).Add(tid)
 	case "last":
-		b.Line().Text("Kopija posljednje dopune")
+		b.Line().Label("print.last_topup")
 		b.Line().Param("amt").Space(1).Currency()
 		b.Add(tid)
 		b.Add(phone)
@@ -77,30 +89,30 @@ const (
 func SumReport() *Template {
 	b := NewBuilder()
 	return b.
-		Line().Text("Sumarni izvještaj").
+		Line().Label("report.sum").
 		Line().Param("mo").
-		Line().Text("Za datum ").Param("rh").
+		Line().Label("print.for_date").Text(" ").Param("rh").
 		Line().Param("fromTime").Text("-").Param("toTime").
 		Line().Param("mn").Text(",").Param("pa").
 		Report(3).ReportColumnFmt(colName, AlignLeft).ReportColumnFmt(colCount, AlignRight).ReportColumnFmt(colAmount, AlignRight).
-		LineAlign(AlignLeft).Text("Ukupan iznos:").Space(1).Param("sum3").Space(1).Currency().
-		LineAlign(AlignLeft).Text("Štampano: ").Param("rf").
+		LineAlign(AlignLeft).Label("print.total").Space(1).Param("sum3").Space(1).Currency().
+		LineAlign(AlignLeft).Label("print.printed").Text(" ").Param("rf").
 		Line().
 		Template()
 }
 
-func DetailReport(title string) *Template {
+func DetailReport() *Template {
 	b := NewBuilder()
 	return b.
-		Line().Text(title).
+		Line().Label("report.detail").
 		Line().Param("mo").
-		Line().Text("Za datum ").Param("rh").
+		Line().Label("print.for_date").Text(" ").Param("rh").
 		Line().Param("fromTime").Text("-").Param("toTime").
 		Line().Param("mn").Text(",").Param("pa").
 		Report(3).ReportColumnFmt(colTxID, AlignLeft).ReportColumnFmt(colTxAmt, AlignRight).ReportColumnFmt(colTxTime, AlignRight).
-		LineAlign(AlignLeft).Text("Broj transakcija:").Space(1).Param("sum1").
-		LineAlign(AlignLeft).Text("Ukupan iznos:").Space(1).Param("sum2").Space(1).Currency().
-		LineAlign(AlignLeft).Text("Štampano: ").Param("rf").
+		LineAlign(AlignLeft).Label("print.tx_count").Space(1).Param("sum1").
+		LineAlign(AlignLeft).Label("print.total").Space(1).Param("sum2").Space(1).Currency().
+		LineAlign(AlignLeft).Label("print.printed").Text(" ").Param("rf").
 		Line().
 		Template()
 }
@@ -110,18 +122,18 @@ func WeekReport() *Template {
 	return b.
 		Line().Param("dn").
 		Line().Param("da").
-		Line().Text("Tel: ").Param("dt").
+		Line().Label("print.tel").Text(" ").Param("dt").
 		Line().Param("bn1").Line().Param("ba1").
 		Line().Param("bn2").Line().Param("ba2").
 		Line().Param("bn3").Line().Param("ba3").
 		Line().Param("bn4").Line().Param("ba4").
-		Line().Text("Za: ").Param("pn").
+		Line().Label("print.for").Text(" ").Param("pn").
 		Line().Param("pa").
-		Line().Text("Izvještaj za period").
+		Line().Label("print.period").
 		Line().Param("f").Text(" - ").Param("t").
 		Report(2).ReportColumnFmt(colWeekN, AlignLeft).ReportColumnFmt(colAmount, AlignRight).
-		LineAlign(AlignLeft).Text("Ukupan iznos:").Space(1).Param("sum2").Space(1).Currency().
-		LineAlign(AlignLeft).Text("Štampano: ").Param("rf").
+		LineAlign(AlignLeft).Label("print.total").Space(1).Param("sum2").Space(1).Currency().
+		LineAlign(AlignLeft).Label("print.printed").Text(" ").Param("rf").
 		Line().
 		Template()
 }

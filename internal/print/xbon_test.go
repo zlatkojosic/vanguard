@@ -41,7 +41,7 @@ func TestXBonCustomerSlipMatchesLegacy(t *testing.T) {
 		"         Cijena  5.00KM \n" +
 		"  xBon-om možete dopuniti OLX. \n" +
 		" Xbon-om možete dopuniti SVEX. \n"
-	if got := Render(set.Recharge, xbonParams, 32); got != want {
+	if got := Render(set.Recharge, xbonParams, 32, slipText("bs")); got != want {
 		t.Fatalf("customer slip\n got:\n%q\nwant:\n%q", got, want)
 	}
 }
@@ -58,7 +58,7 @@ func TestXBonMerchantSlipMatchesLegacy(t *testing.T) {
 		"  Serijski broj: 101017556248 \n" +
 		"         ID transakcije \n" +
 		"         10164242309352 \n"
-	if got := Render(set.Short, xbonParams, 32); got != want {
+	if got := Render(set.Short, xbonParams, 32, slipText("bs")); got != want {
 		t.Fatalf("merchant slip\n got:\n%q\nwant:\n%q", got, want)
 	}
 }
@@ -66,13 +66,13 @@ func TestXBonMerchantSlipMatchesLegacy(t *testing.T) {
 func TestXBonChargeAndLast(t *testing.T) {
 	set, _ := SetFor("xBon")
 	p := Params{"mn": "M", "pa": "A", "dts": "D", "amt": "5.00", "stid": "111", "tid": "222", "vc": "39830010296385", "vsn": "S", "edt": "E"}
-	charge := Render(set.Charge, p, 32)
+	charge := Render(set.Charge, p, 32, slipText("bs"))
 	for _, s := range []string{"xBon storniranje vaucera", "xBon 5.00 KM", "ID stornirane transakcije", "111", "222"} {
 		if !contains(charge, s) {
 			t.Errorf("charge missing %q in %q", s, charge)
 		}
 	}
-	last := Render(set.Last, p, 32)
+	last := Render(set.Last, p, 32, slipText("bs"))
 	for _, s := range []string{"Kopija posljednjeg bona", "3983 0010 296 385", "Cijena"} {
 		if !contains(last, s) {
 			t.Errorf("last missing %q in %q", s, last)
@@ -94,7 +94,7 @@ func TestReceiptCurrencyParam(t *testing.T) {
 		p[k] = v
 	}
 	p["cur"] = "EUR"
-	got := Render(set.Recharge, p, 32)
+	got := Render(set.Recharge, p, 32, slipText("bs"))
 	for _, s := range []string{"xBon 5.00 EUR", "Cijena  5.00EUR"} {
 		if !strings.Contains(got, s) {
 			t.Errorf("missing %q in %q", s, got)
@@ -113,7 +113,7 @@ func TestXBonInfoLinesComeFromParams(t *testing.T) {
 	}
 	delete(p, "info1")
 	SetInfoLines(p, []string{"Prvi red", " ", "Tel: 033 123 456"})
-	got := Render(set.Recharge, p, 32)
+	got := Render(set.Recharge, p, 32, slipText("bs"))
 	if !strings.Contains(got, " Prvi red \n") || !strings.Contains(got, "Tel: 033 123 456 \n") {
 		t.Fatalf("info lines missing:\n%q", got)
 	}
@@ -122,7 +122,7 @@ func TestXBonInfoLinesComeFromParams(t *testing.T) {
 	}
 	delete(p, "info1")
 	delete(p, "info2")
-	if none := Render(set.Recharge, p, 32); strings.Contains(none, "Tel:") || strings.Contains(none, "\n \n") {
+	if none := Render(set.Recharge, p, 32, slipText("bs")); strings.Contains(none, "Tel:") || strings.Contains(none, "\n \n") {
 		t.Fatalf("no info lines expected, got:\n%q", none)
 	}
 }

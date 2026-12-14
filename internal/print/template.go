@@ -41,6 +41,17 @@ type StaticText struct {
 
 func (StaticText) isCell() {}
 
+// Label is fixed receipt wording: a translation key resolved when the receipt is rendered.
+type Label struct {
+	Key  string
+	Args []any
+}
+
+func (Label) isCell() {}
+
+// Translate supplies the wording of a Label in the language being printed.
+type Translate func(key string, args ...any) string
+
 type Parameter struct {
 	Key       string
 	Offset    int
@@ -143,6 +154,13 @@ func (b *Builder) Pattern(ch rune) *Builder {
 func (b *Builder) Text(s string) *Builder {
 	b.ensureLine()
 	b.currentLine.Cells = append(b.currentLine.Cells, StaticText{Text: s})
+	return b
+}
+
+// Label appends translated wording to the current line.
+func (b *Builder) Label(key string, args ...any) *Builder {
+	b.ensureLine()
+	b.currentLine.Cells = append(b.currentLine.Cells, Label{Key: key, Args: args})
 	return b
 }
 

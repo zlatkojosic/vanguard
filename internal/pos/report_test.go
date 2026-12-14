@@ -180,7 +180,7 @@ func TestWeekReportLoadsOnEntry(t *testing.T) {
 	s.mu.Lock()
 	last := s.reportLast
 	s.mu.Unlock()
-	slip := print.Render(print.WeekReport(), print.FromMap(last), 30)
+	slip := print.Render(print.WeekReport(), print.FromMap(last), 30, s.P)
 	t.Logf("week slip:\n%s", slip)
 	for _, want := range []string{"DISTRIBUTER", "Tel: 033", "02.11.2026. - 08.11.2026.", "Banka", "xBon", "216.00", "Ukupan iznos: 226.00 KM"} {
 		if !strings.Contains(slip, want) {
@@ -234,7 +234,7 @@ func TestXBonPromoLinesReachTheSlip(t *testing.T) {
 		t.Fatal(err)
 	}
 	set, _ := print.SetFor("xBon")
-	got := print.Render(set.Recharge, print.FromMap(m), 32)
+	got := print.Render(set.Recharge, print.FromMap(m), 32, New(store.NewMemory()).P)
 	for _, want := range []string{"xBon-om možete dopuniti OLX.", "Xbon-om možete dopuniti SVEX."} {
 		if !strings.Contains(got, want) {
 			t.Errorf("slip is missing %q:\n%s", want, got)

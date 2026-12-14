@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -274,5 +275,12 @@ func TestParseOperatorConfigInfoLines(t *testing.T) {
 	}
 	if got := ov.InfoFor("ero"); len(got) != 0 {
 		t.Fatalf("ero info = %#v", got)
+	}
+}
+
+func TestParseOperatorConfigLanguages(t *testing.T) {
+	ov := ParseOperatorConfig([]byte(`{"operatorConfig":{"currency":"KM","languages":["bs","sr-ekav"],"operators":{}}}`))
+	if strings.Join(ov.Languages, ",") != "bs,sr-ekav" {
+		t.Fatalf("languages: %v", ov.Languages)
 	}
 }

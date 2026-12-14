@@ -26,7 +26,7 @@ wails build
 ./build/bin/vanguard
 ```
 
-Place `app.properties` in the working directory (`server`, `port`, `printerName`, …). Copy `app.properties.example` to start. Preferences are stored in the OS config dir as `vanguard/prefs.json` (including `language`: `sr`, `sr-cyrl` (Serbian Cyrillic), `hr`, or `en`).
+Place `app.properties` in the working directory (`server`, `port`, `printerName`, …). Copy `app.properties.example` to start. Preferences are stored in the OS config dir as `vanguard/prefs.json` (including `language`). Languages are `bs` (default), `sr` and `sr-cyrl` (Serbian ijekavian, Latin and Cyrillic), `sr-ekav` and `sr-cyrl-ekav` (Serbian ekavian), `hr`, and `en`. The `languages` list in Fulgor's `operators.json` limits which of them the POS offers, first one as default; printed tickets follow the selected language, with Cyrillic choices printing in Latin.
 
 Vanguard always talks to Fulgor over HTTPS. Set the host in **Settings → Application** (or the same keys in `app.properties`):
 

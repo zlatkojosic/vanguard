@@ -93,30 +93,30 @@ func (o *lampicaOp) Submit(id string, v map[string]string, rt Runtime) {
 			rt.Toast(rt.T("toast.swipe_amt"))
 			return
 		}
-		o.send(rt, "rL", "crL", map[string]string{"cn": o.cardNumber(), "amt": v["amt"]}, rt.T("toast.tx_ok"), lampReceipt("Provlačenje"))
+		o.send(rt, "rL", "crL", map[string]string{"cn": o.cardNumber(), "amt": v["amt"]}, rt.T("toast.tx_ok"), lampReceipt("print.lamp_swipe"))
 	case "lampica.manual":
 		if len(strings.TrimSpace(v["cn"])) != 9 {
 			rt.Toast(rt.T("toast.card_sn"))
 			return
 		}
-		o.send(rt, "rL", "crL", map[string]string{"cn": v["cn"], "amt": v["amt"]}, rt.T("toast.tx_ok"), lampReceipt("Ručno"))
+		o.send(rt, "rL", "crL", map[string]string{"cn": v["cn"], "amt": v["amt"]}, rt.T("toast.tx_ok"), lampReceipt("print.lamp_manual"))
 	case "lampica.status":
 		rt.RunNet(rt.Socket().Put("com", "bL").Put("cn", v["cn"]), func(m map[string]string) {
 			if m["err"] == "60" || m["err"] == "30" || m["err"] == "" {
 				rt.Toast(rt.T("toast.balance", m["amt"]))
-				rt.Print(m, lampReceipt("Stanje bodova"), "lamp", true)
+				rt.Print(m, lampReceipt("print.lamp_balance"), "lamp", true)
 				return
 			}
 			rt.Toast(rt.T(m["err"]))
 		}, nil)
 	case "lampica.voucher":
-		o.send(rt, "rLv", "crLv", map[string]string{"cn": v["cn"], "amt": v["amt"]}, rt.T("toast.voucher_ok"), lampReceipt("Kupon"))
+		o.send(rt, "rLv", "crLv", map[string]string{"cn": v["cn"], "amt": v["amt"]}, rt.T("toast.voucher_ok"), lampReceipt("print.lamp_coupon"))
 	case "lampica.charge":
 		h := rt.Socket().Put("com", "cL").Put("stid", v["stid"]).Put("rc", strconv.Itoa(rt.NextRC()))
 		rt.RunNet(h, func(m map[string]string) {
 			if m["err"] == "50" || m["err"] == "30" {
 				rt.Toast(rt.T("toast.storno_ok"))
-				rt.Print(m, lampReceipt("Storno"), "lamp", true)
+				rt.Print(m, lampReceipt("print.lamp_storno"), "lamp", true)
 				rt.Home()
 				return
 			}
@@ -152,9 +152,9 @@ func (o *lampicaOp) send(rt Runtime, cmd, check string, extra map[string]string,
 }
 
 func (o *lampicaOp) last(rt Runtime, com string) {
-	title := "Kopija provlačenja"
+	title := "print.lamp_last_swipe"
 	if com == "sLv" {
-		title = "Kopija kupona"
+		title = "print.lamp_last_coupon"
 	}
 	rt.RunNet(rt.Socket().Put("com", com), func(m map[string]string) {
 		if m["err"] == "30" {
@@ -169,11 +169,11 @@ func (o *lampicaOp) last(rt Runtime, com string) {
 
 func lampReceipt(title string) *print.Template {
 	b := print.NewBuilder()
-	return b.Line().Text("LAMPICA").Line().Text(title).
+	return b.Line().Text("LAMPICA").Line().Label(title).
 		Line().Param("dts").
 		Line().Param("mn").Text(",").Param("pa").
-		Line().Text("Kartica: ").Param("cn").
+		Line().Label("print.card").Text(" ").Param("cn").
 		Line().Param("amt").Space(1).Currency().
-		Line().Text("ID transakcije").Line().Param("tid").
+		Line().Label("print.id_tx").Line().Param("tid").
 		Line().Template()
 }

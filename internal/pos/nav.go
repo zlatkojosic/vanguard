@@ -315,7 +315,7 @@ func (s *Session) reportPrint() {
 	case "week":
 		tmpl = print.WeekReport()
 	case "detail", "lampDay", "lampMonth":
-		tmpl = print.DetailReport(s.P("report.detail"))
+		tmpl = print.DetailReport()
 	default:
 		tmpl = print.SumReport()
 	}

@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"nts/vanguard/internal/i18n"
 	"nts/vanguard/internal/print"
 )
 
@@ -174,8 +175,8 @@ func TestXBonFlowUsesDedicatedTemplates(t *testing.T) {
 		t.Fatal("no xbon flow")
 	}
 	p := print.Params{"mn": "M", "pa": "A", "dts": "D", "amt": "5.00", "vc": "39830010296385", "vsn": "S1", "tid": "7", "edt": "01.01.2027."}
-	full := print.Render(f.Full(), p, 32)
-	short := print.Render(f.Short(), p, 32)
+	full := print.Render(f.Full(), p, 32, i18n.New().Print)
+	short := print.Render(f.Short(), p, 32, i18n.New().Print)
 	if !strings.Contains(full, "3983 0010 296 385") || !strings.Contains(full, "Neaktivirani kod vrijedi do:") {
 		t.Fatalf("customer slip: %q", full)
 	}

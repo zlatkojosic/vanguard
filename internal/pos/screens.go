@@ -186,8 +186,8 @@ func (s *Session) uiTheme(u *UI) {
 func (s *Session) uiLanguage(u *UI) {
 	u.Kind = "theme"
 	u.Info = s.T("ui.pick_language")
-	for _, l := range i18n.Languages() {
-		u.Items = append(u.Items, Item{ID: "lang:" + l.ID, Title: l.Label})
+	for _, id := range s.langs {
+		u.Items = append(u.Items, Item{ID: "lang:" + id, Title: i18n.Label(id)})
 	}
 }
 

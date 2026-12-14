@@ -5,11 +5,15 @@ import (
 	"bytes"
 	_ "embed"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
 	"unicode/utf8"
 )
+
+//go:embed lang_bs.properties
+var langBS []byte
 
 //go:embed lang_sr.properties
 var langSR []byte
@@ -17,16 +21,33 @@ var langSR []byte
 //go:embed lang_sr_cyrl.properties
 var langSRCyrl []byte
 
+//go:embed lang_sr_ekav.properties
+var langSREkav []byte
+
+//go:embed lang_sr_cyrl_ekav.properties
+var langSRCyrlEkav []byte
+
 //go:embed lang_hr.properties
 var langHR []byte
 
 //go:embed lang_en.properties
 var langEN []byte
 
-const DefaultLang = "sr"
+// Language codes, as used in prefs and in the "languages" list of Fulgor's operators.json.
+// sr is Serbian ijekavian, sr-ekav Serbian ekavian. The Cyrillic variants are UI only:
+// paper receipts stay Latin, see Translator.Print.
+const (
+	LangBS         = "bs"
+	LangSR         = "sr"
+	LangSRCyrl     = "sr-cyrl"
+	LangSREkav     = "sr-ekav"
+	LangSRCyrlEkav = "sr-cyrl-ekav"
+	LangHR         = "hr"
+	LangEN         = "en"
+)
 
-// LangSRCyrl is Serbian in Cyrillic script (UI only; paper receipts stay Latin, see Translator.Print).
-const LangSRCyrl = "sr-cyrl"
+// DefaultLang is used when nothing else is chosen, and supplies keys a pack lacks.
+const DefaultLang = LangBS
 
 // DefaultCurrency is used for the {cur} placeholder until Fulgor supplies one.
 const DefaultCurrency = "KM"
@@ -35,28 +56,85 @@ type Lang struct {
 	ID, Label string
 }
 
+// Languages returns every language the application ships, default first.
 func Languages() []Lang {
 	return []Lang{
-		{ID: "sr", Label: "Srpski"},
-		{ID: LangSRCyrl, Label: "Српски (ћирилица)"},
-		{ID: "hr", Label: "Hrvatski"},
-		{ID: "en", Label: "English"},
+		{ID: LangBS, Label: "Bosanski"},
+		{ID: LangSR, Label: "Srpski (ijekavica)"},
+		{ID: LangSRCyrl, Label: "Српски (ијекавица)"},
+		{ID: LangSREkav, Label: "Srpski (ekavica)"},
+		{ID: LangSRCyrlEkav, Label: "Српски (екавица)"},
+		{ID: LangHR, Label: "Hrvatski"},
+		{ID: LangEN, Label: "English"},
 	}
 }
 
-func Normalize(code string) string {
-	switch strings.ToLower(strings.TrimSpace(code)) {
-	case "sr-cyrl", "sr_cyrl", "sr-cyrillic", "src", "cyrillic", "sr-rs-cyrl":
-		return LangSRCyrl
-	case "en", "eng", "english":
-		return "en"
-	case "hr", "hrv", "cro", "croatian":
-		return "hr"
-	case "sr", "srb", "bs", "bos", "bosnian", "serbian":
-		return "sr"
-	default:
-		return DefaultLang
+// Label returns the display name of a language code, or the code itself when unknown.
+func Label(code string) string {
+	for _, l := range Languages() {
+		if l.ID == code {
+			return l.Label
+		}
 	}
+	return code
+}
+
+// Parse resolves a language code or alias. It reports false for unknown codes.
+func Parse(code string) (string, bool) {
+	switch strings.ToLower(strings.TrimSpace(code)) {
+	case "bs", "bos", "bosnian":
+		return LangBS, true
+	case "sr", "srb", "serbian":
+		return LangSR, true
+	case "sr-cyrl", "sr_cyrl", "sr-cyrillic", "src", "cyrillic", "sr-rs-cyrl":
+		return LangSRCyrl, true
+	case "sr-ekav", "sr_ekav":
+		return LangSREkav, true
+	case "sr-cyrl-ekav", "sr_cyrl_ekav":
+		return LangSRCyrlEkav, true
+	case "hr", "hrv", "cro", "croatian":
+		return LangHR, true
+	case "en", "eng", "english":
+		return LangEN, true
+	default:
+		return "", false
+	}
+}
+
+// Normalize is Parse with unknown codes mapped to DefaultLang.
+func Normalize(code string) string {
+	if id, ok := Parse(code); ok {
+		return id
+	}
+	return DefaultLang
+}
+
+// Allowed resolves a configured language list, keeping its order and dropping unknown
+// codes and duplicates. An empty result means no restriction: every language.
+func Allowed(codes []string) []string {
+	var out []string
+	for _, c := range codes {
+		if id, ok := Parse(c); ok && !slices.Contains(out, id) {
+			out = append(out, id)
+		}
+	}
+	if len(out) == 0 {
+		for _, l := range Languages() {
+			out = append(out, l.ID)
+		}
+	}
+	return out
+}
+
+// Choose returns the saved language when it is allowed, otherwise the first allowed one.
+func Choose(saved string, allowed []string) string {
+	if id, ok := Parse(saved); ok && slices.Contains(allowed, id) {
+		return id
+	}
+	if len(allowed) > 0 {
+		return allowed[0]
+	}
+	return DefaultLang
 }
 
 type Translator struct {
@@ -70,10 +148,13 @@ func New() *Translator {
 	t := &Translator{
 		lang: DefaultLang,
 		packs: map[string]map[string]string{
-			"sr":       load(langSR),
-			LangSRCyrl: load(langSRCyrl),
-			"hr":       load(langHR),
-			"en":       load(langEN),
+			LangBS:         load(langBS),
+			LangSR:         load(langSR),
+			LangSRCyrl:     load(langSRCyrl),
+			LangSREkav:     load(langSREkav),
+			LangSRCyrlEkav: load(langSRCyrlEkav),
+			LangHR:         load(langHR),
+			LangEN:         load(langEN),
 		},
 	}
 	return t
@@ -136,11 +217,15 @@ func (t *Translator) translate(lang, key string, args ...any) string {
 }
 
 // Print translates text that goes on paper. Receipt printers and fiscal devices use
-// single-byte code pages without Cyrillic, so Serbian Cyrillic prints in Latin script.
+// single-byte code pages without Cyrillic, so Serbian Cyrillic prints in Latin script of
+// the same variant (ijekavian or ekavian).
 func (t *Translator) Print(key string, args ...any) string {
 	lang := t.Lang()
-	if lang == LangSRCyrl {
-		lang = DefaultLang
+	switch lang {
+	case LangSRCyrl:
+		lang = LangSR
+	case LangSRCyrlEkav:
+		lang = LangSREkav
 	}
 	return t.translate(lang, key, args...)
 }

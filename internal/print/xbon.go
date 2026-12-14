@@ -20,8 +20,8 @@ func SetFor(service string) (*Set, bool) {
 
 func headerMerchant() *Template {
 	return NewBuilder().
-		Line().Text("Ovo je slip za trgovca i").
-		Line().Text("ne moze se prodavati kao bon").
+		Line().Label("print.merchant_1").
+		Line().Label("print.merchant_2").
 		Template()
 }
 
@@ -33,15 +33,15 @@ func xbonSet() *Set {
 	header := NewBuilder().Line().Text("xBon").Template()
 	price := NewBuilder().Line().Text("xBon ").Param("amt").Space(1).Currency().Template()
 	code := NewBuilder().
-		Line().Text("Kod:").
+		Line().Label("print.code").
 		Line().Custom(func(p Params) string { return Format4433(p["vc"]) }).
 		Template()
-	serial := NewBuilder().Line().Text("Serijski broj: ").Param("vsn").Template()
-	validUntil := NewBuilder().Line().Text("Neaktivirani kod vrijedi do:").Line().Param("edt").Template()
+	serial := NewBuilder().Line().Label("print.serial").Text(" ").Param("vsn").Template()
+	validUntil := NewBuilder().Line().Label("print.valid_until").Line().Param("edt").Template()
 	info := NewBuilder().InfoLines().Template() // rows come from Fulgor operators.json "info"
-	price2 := NewBuilder().Line().Text("Cijena ").Space(1).Param("amt").Currency().Template()
-	chargeText := NewBuilder().Line().Text("xBon storniranje vaucera").Template()
-	copyText := NewBuilder().Line().Text("Kopija posljednjeg bona").Template()
+	price2 := NewBuilder().Line().Label("print.price").Text(" ").Space(1).Param("amt").Currency().Template()
+	chargeText := NewBuilder().Line().Label("print.xbon_storno").Template()
+	copyText := NewBuilder().Line().Label("print.xbon_last").Template()
 
 	build := func(parts ...*Template) *Template {
 		b := NewBuilder()

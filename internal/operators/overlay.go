@@ -9,10 +9,11 @@ const DefaultCurrency = "KM"
 
 // Overlay is voucher amounts + currency from Fulgor. Empty fields keep catalog defaults.
 type Overlay struct {
-	Currency string
-	Amounts  map[string][]int
-	Limits   map[string]Limit
-	Info     map[string][]string // extra slip lines per service, from Fulgor operators.json
+	Currency  string
+	Languages []string // languages the POS may use, default first; empty allows all
+	Amounts   map[string][]int
+	Limits    map[string]Limit
+	Info      map[string][]string // extra slip lines per service, from Fulgor operators.json
 }
 
 // InfoFor returns the configured extra slip lines for a service.

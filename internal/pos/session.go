@@ -5,6 +5,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -58,6 +59,7 @@ type Session struct {
 	apps           []operators.Meta
 	services       string
 	opCfg          operators.Overlay
+	langs          []string // languages Fulgor allows, default first
 	cards          *card.Mux
 	stopActive     chan struct{}
 	restClient     *fulgor.Client
@@ -68,12 +70,15 @@ type Session struct {
 }
 
 func New(pref store.Store) *Session {
+	// the allowed list from the last login applies until the next one
+	langs := i18n.Allowed(strings.Split(pref.GetString(prefLanguages, ""), ","))
 	tr := i18n.New()
-	tr.SetLang(pref.GetString("language", i18n.DefaultLang))
+	tr.SetLang(i18n.Choose(pref.GetString("language", ""), langs))
 	s := &Session{
 		Pref:  pref,
 		Mem:   store.NewMemory(),
 		Tr:    tr,
+		langs: langs,
 		theme: pref.GetString("theme-name", "theme3.css"),
 		tab:   "login",
 		apps:  operators.Metas(),
@@ -429,18 +434,33 @@ func (s *Session) Translate(key string) string {
 	return s.T(key)
 }
 
+// SetLang stores the user's choice. Languages Fulgor does not allow are ignored.
 func (s *Session) SetLang(code string) {
-	code = i18n.Normalize(code)
+	code, ok := i18n.Parse(code)
+	s.mu.Lock()
+	ok = ok && slices.Contains(s.langs, code)
+	s.mu.Unlock()
+	if !ok {
+		return
+	}
 	s.Tr.SetLang(code)
 	s.Pref.PutString("language", code)
 	_ = s.Pref.Save()
-	label := code
-	for _, l := range i18n.Languages() {
-		if l.ID == code {
-			label = l.Label
-		}
+	s.showToast(s.T("toast.language", i18n.Label(code)))
+}
+
+// prefLanguages caches the allowed list of the last login (comma separated).
+const prefLanguages = "languages"
+
+// applyLanguages restricts the UI and receipts to the configured languages. The user's
+// saved choice is kept, so it applies again if a later config allows it. Callers hold s.mu.
+func (s *Session) applyLanguages(configured []string) {
+	s.langs = i18n.Allowed(configured)
+	s.Tr.SetLang(i18n.Choose(s.Pref.GetString("language", ""), s.langs))
+	if joined := strings.Join(configured, ","); joined != s.Pref.GetString(prefLanguages, "") {
+		s.Pref.PutString(prefLanguages, joined)
+		_ = s.Pref.Save()
 	}
-	s.showToast(s.T("toast.language", label))
 }
 
 // useREST is always true: Vanguard talks to Fulgor over HTTP only.
@@ -539,7 +559,7 @@ func (s *Session) doPrint(params map[string]string, tmpl *print.Template, servic
 	p[print.ParamCurrency] = s.opCfg.CurrencyOr(operators.DefaultCurrency)
 	print.SetInfoLines(p, s.opCfg.InfoFor(service))
 	s.mu.Unlock()
-	job := &print.Job{Settings: s.printSettings(), Template: tmpl, Params: print.FromMap(p)}
+	job := &print.Job{Settings: s.printSettings(), Template: tmpl, Params: print.FromMap(p), Text: s.P}
 	go func() {
 		if err := job.Execute(); err != nil {
 			if errors.Is(err, print.ErrNoPrinter) {
@@ -720,6 +740,7 @@ func (s *Session) applySession(m map[string]string) {
 	s.opCfg = ov
 	if s.Tr != nil {
 		s.Tr.SetCurrency(ov.Currency)
+		s.applyLanguages(ov.Languages)
 	}
 	s.services = m["servisi"]
 	filtered := filterMetas(s.apps, s.services)

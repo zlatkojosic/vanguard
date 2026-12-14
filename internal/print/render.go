@@ -6,11 +6,15 @@ import (
 )
 
 // Render produces a string receipt matching StringPrintVisitor behaviour.
-func Render(t *Template, params Params, rowLen int) string {
+// A nil tr prints the translation keys themselves.
+func Render(t *Template, params Params, rowLen int, tr Translate) string {
 	if rowLen <= 0 {
 		rowLen = 30
 	}
-	v := &visitor{params: params, rowLen: rowLen}
+	if tr == nil {
+		tr = func(key string, _ ...any) string { return key }
+	}
+	v := &visitor{params: params, rowLen: rowLen, tr: tr}
 	v.visitTemplate(t)
 	v.addPreviousLine()
 	return v.node.String()
@@ -19,6 +23,7 @@ func Render(t *Template, params Params, rowLen int) string {
 type visitor struct {
 	params      Params
 	rowLen      int
+	tr          Translate
 	node        strings.Builder
 	currentLine strings.Builder
 	hasLine     bool
@@ -139,6 +144,8 @@ func (v *visitor) drawCell(c Cell) {
 	switch n := c.(type) {
 	case StaticText:
 		v.currentLine.WriteString(n.Text)
+	case Label:
+		v.currentLine.WriteString(v.tr(n.Key, n.Args...))
 	case Parameter:
 		val := v.params[n.Key]
 		if val == "" {
