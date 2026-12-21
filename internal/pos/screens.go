@@ -9,6 +9,7 @@ import (
 
 	"nts/vanguard/internal/i18n"
 	"nts/vanguard/internal/operators"
+	"nts/vanguard/internal/print"
 	"nts/vanguard/internal/store"
 )
 
@@ -228,6 +229,7 @@ func (s *Session) uiMargin(u *UI) {
 		{Name: "rightMargin", Label: s.T("ui.right_margin"), Type: "text", Value: strconv.Itoa(st.GetInt("rightMargin", 0))},
 		{Name: "bottomMargin", Label: s.T("ui.bottom_margin"), Type: "text", Value: strconv.Itoa(st.GetInt("bottomMargin", 0))},
 		{Name: "pageWidth", Label: s.T("ui.page_width"), Type: "text", Value: strconv.Itoa(st.GetInt("pageWidth", 0))},
+		{Name: "fontSize", Label: s.T("ui.font_size"), Type: "select", Value: st.GetString("fontSize", print.FontRegular), Options: print.FontSizes},
 		{Name: "pageScale", Label: s.T("ui.page_scale"), Type: "text", Value: strconv.FormatFloat(st.GetFloat("pageScale", 0.8), 'f', -1, 64)},
 	}
 }

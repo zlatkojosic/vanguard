@@ -32,6 +32,28 @@ type Settings struct {
 	TopMargin     int
 	PageWidth     int
 	PageScale     float64
+	FontSize      string // Small, Regular or Big (see fontFactor)
+}
+
+// Font size presets of the page settings; Regular is the default and leaves printing unchanged.
+const (
+	FontSmall   = "Small"
+	FontRegular = "Regular"
+	FontBig     = "Big"
+)
+
+// FontSizes lists the presets in display order.
+var FontSizes = []string{FontSmall, FontRegular, FontBig}
+
+// fontFactor is the font size multiplier of a preset; unknown values mean Regular.
+func fontFactor(size string) float64 {
+	switch strings.ToLower(strings.TrimSpace(size)) {
+	case "small":
+		return 0.85
+	case "big":
+		return 1.25
+	}
+	return 1
 }
 
 type Job struct {
@@ -49,6 +71,13 @@ func (j *Job) Rendered() string {
 	row := j.Settings.RowLen
 	if row <= 0 {
 		row = 30
+	}
+	// Big print shrinks the line so the same page width gets a larger font; only the OS
+	// printer path auto-fits the font to the longest line, fiscal and serial devices do not.
+	if j.Settings.UseFiscal != "true" && j.Settings.UseSerial != "true" {
+		if f := fontFactor(j.Settings.FontSize); f > 1 {
+			row = max(int(float64(row)/f+0.5), 10)
+		}
 	}
 	j.Content = Render(j.Template, j.Params, row, j.Text)
 	return j.Content

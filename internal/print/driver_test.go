@@ -44,7 +44,7 @@ func TestWindowsPrintScriptIsASCII(t *testing.T) {
 func TestWindowsPrintArgs(t *testing.T) {
 	got := windowsPrintArgs("s.ps1", "r.txt", Settings{PrinterName: `\\SERVER\Kasa 1`, PageWidth: 80, PageScale: 0.8, LeftMargin: 2, TopMargin: 3})
 	want := []string{"-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", "s.ps1",
-		"-Printer", `\\SERVER\Kasa 1`, "-Path", "r.txt", "-WidthMm", "80", "-Scale", "0.8", "-LeftMm", "2", "-TopMm", "3"}
+		"-Printer", `\\SERVER\Kasa 1`, "-Path", "r.txt", "-WidthMm", "80", "-Scale", "0.8", "-LeftMm", "2", "-TopMm", "3", "-Factor", "1"}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %q", got)
 	}
@@ -52,5 +52,44 @@ func TestWindowsPrintArgs(t *testing.T) {
 	d := windowsPrintArgs("s.ps1", "r.txt", Settings{PrinterName: "P"})
 	if d[11] != "80" || d[13] != "0.8" {
 		t.Fatalf("defaults: %q", d)
+	}
+}
+
+func TestFontSizePresets(t *testing.T) {
+	if fontFactor("") != 1 || fontFactor("Regular") != 1 || fontFactor("bogus") != 1 {
+		t.Fatal("unknown and Regular must not change printing")
+	}
+	if fontFactor("small") >= 1 || fontFactor("BIG") <= 1 {
+		t.Fatal("small must shrink and big must grow")
+	}
+	// Small is a font factor, Big shortens the lines instead and keeps the factor at 1
+	small := windowsPrintArgs("s.ps1", "r.txt", Settings{PrinterName: "P", FontSize: "Small"})
+	big := windowsPrintArgs("s.ps1", "r.txt", Settings{PrinterName: "P", FontSize: "Big"})
+	if small[len(small)-1] != "0.85" || big[len(big)-1] != "1" {
+		t.Fatalf("small %q big %q", small, big)
+	}
+}
+
+func TestBigShortensRowsForOSPrinterOnly(t *testing.T) {
+	tmpl := NewBuilder().Line().Pattern('-').Template()
+	rowLen := func(st Settings) int {
+		j := &Job{Settings: st, Template: tmpl, Params: Params{}, Text: slipText("bs")}
+		return len(strings.TrimRight(j.Rendered(), " \n"))
+	}
+	if got := rowLen(Settings{RowLen: 40}); got != 40 {
+		t.Fatalf("regular: %d", got)
+	}
+	if got := rowLen(Settings{RowLen: 40, FontSize: "Small"}); got != 40 {
+		t.Fatalf("small: %d", got)
+	}
+	if got := rowLen(Settings{RowLen: 40, FontSize: "Big"}); got != 32 {
+		t.Fatalf("big: %d", got)
+	}
+	// fiscal and serial devices print in their own font, so the row length stays
+	if got := rowLen(Settings{RowLen: 40, FontSize: "Big", UseFiscal: "true"}); got != 40 {
+		t.Fatalf("fiscal: %d", got)
+	}
+	if got := rowLen(Settings{RowLen: 40, FontSize: "Big", UseSerial: "true"}); got != 40 {
+		t.Fatalf("serial: %d", got)
 	}
 }

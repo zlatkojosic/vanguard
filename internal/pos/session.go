@@ -531,6 +531,7 @@ func (s *Session) printSettings() print.Settings {
 		TopMargin:     st.GetInt("topMargin", 0),
 		PageWidth:     st.GetInt("pageWidth", 80),
 		PageScale:     st.GetFloat("pageScale", 0.8),
+		FontSize:      st.GetString("fontSize", print.FontRegular),
 	}
 }
 

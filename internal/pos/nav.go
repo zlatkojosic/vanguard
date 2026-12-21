@@ -185,6 +185,13 @@ func (s *Session) saveMargin(v map[string]string) {
 		n, _ := strconv.Atoi(v[k])
 		st.PutInt(k, n)
 	}
+	size := print.FontRegular
+	for _, o := range print.FontSizes {
+		if strings.EqualFold(v["fontSize"], o) {
+			size = o
+		}
+	}
+	st.PutString("fontSize", size)
 	f, _ := strconv.ParseFloat(v["pageScale"], 64)
 	st.PutFloat("pageScale", f)
 	_ = st.Save()
