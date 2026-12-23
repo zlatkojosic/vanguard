@@ -70,6 +70,14 @@ func TestFontSizePresets(t *testing.T) {
 	}
 }
 
+func TestNormalizeFontSize(t *testing.T) {
+	for in, want := range map[string]string{"": "Regular", "Big": "Regular", "bogus": "Regular", "small": "Small", " LARGE ": "Large", "Regular": "Regular"} {
+		if got := NormalizeFontSize(in); got != want {
+			t.Fatalf("%q: got %q want %q", in, got, want)
+		}
+	}
+}
+
 func TestCupsFontArgs(t *testing.T) {
 	if got := cupsFontArgs("Regular"); got != nil {
 		t.Fatalf("regular must keep printer defaults: %q", got)

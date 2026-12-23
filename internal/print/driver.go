@@ -46,6 +46,16 @@ const (
 // FontSizes lists the presets in display order.
 var FontSizes = []string{FontSmall, FontRegular, FontLarge}
 
+// NormalizeFontSize maps a stored value to a preset name; anything unknown is Regular.
+func NormalizeFontSize(size string) string {
+	for _, o := range FontSizes {
+		if strings.EqualFold(strings.TrimSpace(size), o) {
+			return o
+		}
+	}
+	return FontRegular
+}
+
 // fontFactor is the font size multiplier of a preset; unknown values mean Regular.
 func fontFactor(size string) float64 {
 	switch strings.ToLower(strings.TrimSpace(size)) {
