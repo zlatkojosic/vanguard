@@ -99,7 +99,7 @@ func windowsPrintArgs(script, file string, s Settings) []string {
 	if scale <= 0 || scale > 1.5 {
 		scale = 0.8
 	}
-	// Big is done by shortening the rendered lines (the font is fitted to the longest line),
+	// Large is done by shortening the rendered lines (the font is fitted to the longest line),
 	// so only Small needs the explicit factor here.
 	factor := min(fontFactor(s.FontSize), 1)
 	return []string{

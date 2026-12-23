@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -32,28 +33,40 @@ type Settings struct {
 	TopMargin     int
 	PageWidth     int
 	PageScale     float64
-	FontSize      string // Small, Regular or Big (see fontFactor)
+	FontSize      string // Small, Regular or Large (see fontFactor)
 }
 
 // Font size presets of the page settings; Regular is the default and leaves printing unchanged.
 const (
 	FontSmall   = "Small"
 	FontRegular = "Regular"
-	FontBig     = "Big"
+	FontLarge   = "Large"
 )
 
 // FontSizes lists the presets in display order.
-var FontSizes = []string{FontSmall, FontRegular, FontBig}
+var FontSizes = []string{FontSmall, FontRegular, FontLarge}
 
 // fontFactor is the font size multiplier of a preset; unknown values mean Regular.
 func fontFactor(size string) float64 {
 	switch strings.ToLower(strings.TrimSpace(size)) {
 	case "small":
 		return 0.85
-	case "big":
+	case "large":
 		return 1.25
 	}
 	return 1
+}
+
+// cupsFontArgs sizes plain text for lp and lpr: CUPS prints 10 characters and 6 lines per inch
+// by default, so a font factor f means 10/f characters and 6/f lines per inch. Regular sends no
+// options and keeps the printer defaults.
+func cupsFontArgs(size string) []string {
+	f := fontFactor(size)
+	if f == 1 {
+		return nil
+	}
+	n := func(v float64) string { return strconv.FormatFloat(v, 'f', 1, 64) }
+	return []string{"-o", "cpi=" + n(10/f), "-o", "lpi=" + n(6/f)}
 }
 
 type Job struct {
@@ -72,7 +85,7 @@ func (j *Job) Rendered() string {
 	if row <= 0 {
 		row = 30
 	}
-	// Big print shrinks the line so the same page width gets a larger font; only the OS
+	// Large print shrinks the line so the same page width gets a larger font; only the OS
 	// printer path auto-fits the font to the longest line, fiscal and serial devices do not.
 	if j.Settings.UseFiscal != "true" && j.Settings.UseSerial != "true" {
 		if f := fontFactor(j.Settings.FontSize); f > 1 {
@@ -114,9 +127,9 @@ func writeOS(j *Job) error {
 	var cmd *exec.Cmd
 	switch runtime.GOOS {
 	case "darwin":
-		cmd = exec.Command("lpr", "-P", j.Settings.PrinterName, tmp.Name())
+		cmd = exec.Command("lpr", append([]string{"-P", j.Settings.PrinterName}, append(cupsFontArgs(j.Settings.FontSize), tmp.Name())...)...)
 	case "linux":
-		cmd = exec.Command("lp", "-d", j.Settings.PrinterName, tmp.Name())
+		cmd = exec.Command("lp", append([]string{"-d", j.Settings.PrinterName}, append(cupsFontArgs(j.Settings.FontSize), tmp.Name())...)...)
 	case "windows":
 		return printWindows(tmp.Name(), j.Settings)
 	default:

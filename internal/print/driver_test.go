@@ -59,18 +59,30 @@ func TestFontSizePresets(t *testing.T) {
 	if fontFactor("") != 1 || fontFactor("Regular") != 1 || fontFactor("bogus") != 1 {
 		t.Fatal("unknown and Regular must not change printing")
 	}
-	if fontFactor("small") >= 1 || fontFactor("BIG") <= 1 {
-		t.Fatal("small must shrink and big must grow")
+	if fontFactor("small") >= 1 || fontFactor("LARGE") <= 1 {
+		t.Fatal("small must shrink and large must grow")
 	}
-	// Small is a font factor, Big shortens the lines instead and keeps the factor at 1
+	// Small is a font factor, Large shortens the lines instead and keeps the factor at 1
 	small := windowsPrintArgs("s.ps1", "r.txt", Settings{PrinterName: "P", FontSize: "Small"})
-	big := windowsPrintArgs("s.ps1", "r.txt", Settings{PrinterName: "P", FontSize: "Big"})
-	if small[len(small)-1] != "0.85" || big[len(big)-1] != "1" {
-		t.Fatalf("small %q big %q", small, big)
+	large := windowsPrintArgs("s.ps1", "r.txt", Settings{PrinterName: "P", FontSize: "Large"})
+	if small[len(small)-1] != "0.85" || large[len(large)-1] != "1" {
+		t.Fatalf("small %q large %q", small, large)
 	}
 }
 
-func TestBigShortensRowsForOSPrinterOnly(t *testing.T) {
+func TestCupsFontArgs(t *testing.T) {
+	if got := cupsFontArgs("Regular"); got != nil {
+		t.Fatalf("regular must keep printer defaults: %q", got)
+	}
+	if got := cupsFontArgs("Large"); !reflect.DeepEqual(got, []string{"-o", "cpi=8.0", "-o", "lpi=4.8"}) {
+		t.Fatalf("large: %q", got)
+	}
+	if got := cupsFontArgs("Small"); !reflect.DeepEqual(got, []string{"-o", "cpi=11.8", "-o", "lpi=7.1"}) {
+		t.Fatalf("small: %q", got)
+	}
+}
+
+func TestLargeShortensRowsForOSPrinterOnly(t *testing.T) {
 	tmpl := NewBuilder().Line().Pattern('-').Template()
 	rowLen := func(st Settings) int {
 		j := &Job{Settings: st, Template: tmpl, Params: Params{}, Text: slipText("bs")}
@@ -82,14 +94,14 @@ func TestBigShortensRowsForOSPrinterOnly(t *testing.T) {
 	if got := rowLen(Settings{RowLen: 40, FontSize: "Small"}); got != 40 {
 		t.Fatalf("small: %d", got)
 	}
-	if got := rowLen(Settings{RowLen: 40, FontSize: "Big"}); got != 32 {
-		t.Fatalf("big: %d", got)
+	if got := rowLen(Settings{RowLen: 40, FontSize: "Large"}); got != 32 {
+		t.Fatalf("large: %d", got)
 	}
 	// fiscal and serial devices print in their own font, so the row length stays
-	if got := rowLen(Settings{RowLen: 40, FontSize: "Big", UseFiscal: "true"}); got != 40 {
+	if got := rowLen(Settings{RowLen: 40, FontSize: "Large", UseFiscal: "true"}); got != 40 {
 		t.Fatalf("fiscal: %d", got)
 	}
-	if got := rowLen(Settings{RowLen: 40, FontSize: "Big", UseSerial: "true"}); got != 40 {
+	if got := rowLen(Settings{RowLen: 40, FontSize: "Large", UseSerial: "true"}); got != 40 {
 		t.Fatalf("serial: %d", got)
 	}
 }

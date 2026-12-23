@@ -87,7 +87,7 @@ function fieldsHTML(fields, keyboard) {
       return `<label class="check"><input type="checkbox" data-field="${esc(f.name)}" ${on} /> ${esc(f.label)}</label>`;
     }
     if (f.type === "select") {
-      const opts = (f.options || []).map((o) => `<option ${o === f.value ? "selected" : ""}>${esc(o)}</option>`).join("");
+      const opts = (f.options || []).map((o, i) => `<option value="${esc(o)}" ${o === f.value ? "selected" : ""}>${esc((f.optionLabels || [])[i] || o)}</option>`).join("");
       return `<label>${esc(f.label)}</label><select data-field="${esc(f.name)}">${opts}</select>`;
     }
     if (f.type === "date") {

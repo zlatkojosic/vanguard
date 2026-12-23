@@ -30,14 +30,15 @@ type Item struct {
 }
 
 type Field struct {
-	Name        string   `json:"name"`
-	Label       string   `json:"label"`
-	Type        string   `json:"type"`
-	Value       string   `json:"value"`
-	Options     []string `json:"options,omitempty"`
-	Placeholder string   `json:"placeholder,omitempty"`
-	MaxLen      int      `json:"maxLen,omitempty"`
-	Numeric     string   `json:"numeric,omitempty"`
+	Name         string   `json:"name"`
+	Label        string   `json:"label"`
+	Type         string   `json:"type"`
+	Value        string   `json:"value"`
+	Options      []string `json:"options,omitempty"`
+	OptionLabels []string `json:"optionLabels,omitempty"` // display text per option, when it differs from the value
+	Placeholder  string   `json:"placeholder,omitempty"`
+	MaxLen       int      `json:"maxLen,omitempty"`
+	Numeric      string   `json:"numeric,omitempty"`
 }
 
 type Table struct {
